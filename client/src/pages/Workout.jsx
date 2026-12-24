@@ -5,6 +5,7 @@ import RepeatButton from '../components/RepeatButton'
 import Screen from '../components/Screen'
 import SetList from '../components/SetList'
 import { ErrorMessage, QueryStatus } from '../components/QueryStatus'
+import { progressLink } from './progressLink'
 import { useUser } from '../context/UserContext'
 import { longDay } from '../dates'
 import { editPlace, readDraft } from '../draft'
@@ -49,7 +50,12 @@ export default function Workout() {
       {!exercises.length && <p>No exercises were written down.</p>}
       {exercises.map((each, index) => (
         <section key={index} className='ruled pb-3'>
-          <h2 className='wrap-anywhere'>{each.name}</h2>
+          <div className='flex justify-between items-center gap-4'>
+            <h2 className='wrap-anywhere'>{each.name}</h2>
+            {isMine && each.name && each.sets.length > 0 && (
+              <Link to={progressLink(each.name)} className='button-plain text-action shrink-0' aria-label={`Progress of ${each.name}`}>Progress</Link>
+            )}
+          </div>
           <SetList sets={each.sets} />
         </section>
       ))}

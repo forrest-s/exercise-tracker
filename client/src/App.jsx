@@ -6,6 +6,8 @@ import Log from './pages/Log'
 import Workouts from './pages/Workouts'
 import Workout from './pages/Workout'
 import EditWorkout from './pages/EditWorkout'
+import Progress from './pages/Progress'
+import ExerciseProgress from './pages/ExerciseProgress'
 import Community from './pages/Community'
 import Question from './pages/Question'
 import SharedWorkouts from './pages/SharedWorkouts'
@@ -33,6 +35,8 @@ export default function App() {
           <Route path='workouts' element={<Workouts />} />
           <Route path='workouts/:workoutId' element={<Workout />} />
           <Route path='workouts/:workoutId/edit' element={<EditWorkout />} />
+          <Route path='progress' element={<Progress />} />
+          <Route path='progress/exercise' element={<ExerciseProgress />} />
           <Route path='community' element={<Community />} />
           <Route path='community/shared' element={<SharedWorkouts />} />
           <Route path='community/yours' element={<YourPosts />} />

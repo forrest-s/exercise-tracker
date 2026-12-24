@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import userAxios from './api'
+import { toDay } from './dates'
 import { kindOf } from './lifts'
 
 const get = url => userAxios.get(url).then(res => res.data)
@@ -12,6 +13,12 @@ const sharedWithDay = shared => shared.map(each => ({ ...each, sharedWorkout: wi
 
 export const useWorkouts = () =>
   useQuery({ queryKey: ['workouts'], queryFn: () => get('/api/workout'), select: allWithDay })
+// without the ones planned for a later day
+export function usePastWorkouts() {
+  const query = useWorkouts()
+  const today = toDay(new Date())
+  return { ...query, data: query.data?.filter(each => each.date <= today) }
+}
 export const useWorkout = id =>
   useQuery({ queryKey: ['workout', id], queryFn: () => get(`/api/workout/${id}`), select: withDay })
 export const useSharedWorkouts = () =>

@@ -66,7 +66,7 @@ export function clock(seconds) {
   const pad = number => String(number).padStart(2, '0')
   return `${hours ? `${hours}:${pad(minutes)}` : minutes}:${pad(total % 60)}`
 }
-const timeText = seconds => seconds % 60 || seconds >= 3600 ? clock(seconds) : `${seconds / 60} min`
+export const timeText = seconds => seconds % 60 || seconds >= 3600 ? clock(seconds) : `${seconds / 60} min`
 
 export const isCardioSet = set => set.seconds !== undefined
 
@@ -91,6 +91,8 @@ export const newestFirst = workouts =>
   workouts.toSorted((a, b) => b.date.localeCompare(a.date) || String(b.createdOn).localeCompare(String(a.createdOn)))
 
 const nameKey = exercise => exercise.name.trim().toLowerCase()
+// exercises count as the same when their names do. Some old ones have no name
+export const isSameExercise = (a, b) => Boolean(a.name && b.name) && nameKey(a) === nameKey(b)
 
 // every exercise the user has done, as it was the last time. The key is the lower case name
 export function historyOf(workouts, exercises) {
@@ -110,7 +112,7 @@ export function lastTime(history, exercise) {
 // the latest cardio sets of an exercise, each with its date
 export const earlierCardio = (workouts, exercise) =>
   newestFirst(workouts).flatMap(({ date, exercises }) => exercises
-    .filter(each => each.name && nameKey(each) === nameKey(exercise))
+    .filter(each => isSameExercise(each, exercise))
     .flatMap(each => each.sets.filter(isCardioSet).map(set => ({ ...set, date }))))
 
 // how a workout's top set beats every earlier one of the same exercise, like '10 lb more', or null if it doesn't
@@ -122,7 +124,7 @@ export function improvement(workout, workouts) {
   const earlier = workouts
     .filter(each => each._id !== workout._id && each.date <= workout.date)
     .flatMap(each => each.exercises)
-    .filter(each => each.name && nameKey(each) === nameKey(top))
+    .filter(each => isSameExercise(each, top))
   const best = Math.max(0, ...earlier.map(each => most(each, measure)))
   const better = Math.round((top[measure] - best) * 100) / 100
   // cardio logged without a distance or time before is nothing to compare with

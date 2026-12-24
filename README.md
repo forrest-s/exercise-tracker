@@ -11,7 +11,7 @@ You need Node 24 and a MongoDB database.
 3. In another terminal, `cd client`, `npm install`, then `npm start` to run the client on port 3000.
 
 `npm test` runs the API tests. They use a temporary MongoDB, downloaded on the first run.
-`npm test --prefix client` tests the lifting math, such as plates per side and personal bests.
+`npm test --prefix client` tests the lifting math, such as plates per side and personal records.
 
 ## Deploy on Render
 
