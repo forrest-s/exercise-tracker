@@ -4,7 +4,8 @@ export const kinds = [
   ['dumbbell', 'Dumbbell'],
   ['kettlebell', 'Kettlebell'],
   ['machine', 'Machine or cable'],
-  ['bodyweight', 'Bodyweight or other']
+  ['bodyweight', 'Bodyweight or other'],
+  ['cardio', 'Cardio']
 ]
 
 export const BAR = 45
@@ -23,7 +24,8 @@ export function platesPerSide(weight) {
   return { plates, rest }
 }
 
-const heaviest = exercise => Math.max(0, ...exercise.sets.map(set => set.weight || 0))
+const most = (exercise, measure) => Math.max(0, ...exercise.sets.map(set => set[measure] || 0))
+const heaviest = exercise => most(exercise, 'weight')
 
 const namePatterns = [
   ['dumbbell', /dumbbell|\bdb\b/i],
@@ -42,24 +44,48 @@ export function kindOf(exercise) {
   return heaviest(exercise) > 0 && barbellLifts.test(exercise.name) ? 'barbell' : 'bodyweight'
 }
 
-// the set that stands for a workout: the heaviest, or the most reps when nothing has weight
+// negative when a stands for a workout better than b: the heaviest, then the longest cardio, then the most reps
+export const compareSets = (a, b) =>
+  b.weight - a.weight || (b.seconds || 0) - (a.seconds || 0) || (b.reps || 0) - (a.reps || 0)
+
 export function topSet(workout) {
-  let top = null
-  for (const exercise of workout.exercises) {
-    for (const set of exercise.sets) {
-      const weight = set.weight || 0
-      if (!top || weight > top.weight || (weight === top.weight && set.reps > top.reps)) {
-        top = { name: exercise.name, kind: kindOf(exercise), weight, reps: set.reps }
-      }
-    }
-  }
-  return top
+  const sets = workout.exercises.flatMap(exercise => exercise.sets.map(({ weight, reps, miles, seconds }) => ({
+    name: exercise.name,
+    kind: kindOf(exercise),
+    weight: weight || 0,
+    ...(seconds === undefined ? { reps } : { miles: miles || 0, seconds })
+  })))
+  return sets.toSorted(compareSets)[0] ?? null
 }
 
-export const describeSet = ({ name, weight, reps }) =>
-  weight > 0 ? `${name}, ${weight} lb` : `${name}, ${reps} ${reps === 1 ? 'rep' : 'reps'}`
+// 28:48, or 1:05:00 from an hour on
+export function clock(seconds) {
+  const total = Math.round(seconds)
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor(total / 60) % 60
+  const pad = number => String(number).padStart(2, '0')
+  return `${hours ? `${hours}:${pad(minutes)}` : minutes}:${pad(total % 60)}`
+}
+const timeText = seconds => seconds % 60 || seconds >= 3600 ? clock(seconds) : `${seconds / 60} min`
 
-export const shortSet = ({ weight, reps }) => weight > 0 ? `${weight} × ${reps}` : String(reps)
+export const isCardioSet = set => set.seconds !== undefined
+
+// 3 mi in 28:48, or whichever of the two is known
+export const cardioText = ({ miles, seconds }) =>
+  [miles > 0 && `${miles} mi`, (seconds > 0 || !miles) && timeText(seconds)].filter(Boolean).join(' in ')
+
+// minutes per mile, or null without a distance and a time
+export const pace = ({ miles, seconds }) => miles > 0 && seconds > 0 ? clock(seconds / miles) : null
+
+export function describeSet({ name, ...set }) {
+  if (isCardioSet(set)) return `${name}, ${cardioText(set)}`
+  return set.weight > 0 ? `${name}, ${set.weight} lb` : `${name}, ${set.reps} ${set.reps === 1 ? 'rep' : 'reps'}`
+}
+
+export function shortSet(set) {
+  if (isCardioSet(set)) return cardioText(set)
+  return set.weight > 0 ? `${set.weight} × ${set.reps}` : String(set.reps)
+}
 
 export const newestFirst = workouts =>
   workouts.toSorted((a, b) => b.date.localeCompare(a.date) || String(b.createdOn).localeCompare(String(a.createdOn)))
@@ -75,29 +101,57 @@ export function historyOf(workouts, exercises) {
   }
   return history
 }
-export const lastTime = (history, exercise) => history.get(nameKey(exercise))
+// nothing when it was logged as a lift then and as cardio now, or the other way around
+export function lastTime(history, exercise) {
+  const last = history.get(nameKey(exercise))
+  return last && (last.equipment === 'cardio') === (exercise.equipment === 'cardio') ? last : undefined
+}
 
-// how much heavier a workout's top set is than any earlier one of the same exercise, 0 if it is no record
+// the latest cardio sets of an exercise, each with its date
+export const earlierCardio = (workouts, exercise) =>
+  newestFirst(workouts).flatMap(({ date, exercises }) => exercises
+    .filter(each => each.name && nameKey(each) === nameKey(exercise))
+    .flatMap(each => each.sets.filter(isCardioSet).map(set => ({ ...set, date }))))
+
+// how a workout's top set beats every earlier one of the same exercise, like '10 lb more', or null if it doesn't
 export function improvement(workout, workouts) {
   const top = topSet(workout)
-  if (!top?.weight) return 0
+  if (!top) return null
+  const measure = top.weight ? 'weight' : top.miles ? 'miles' : top.seconds ? 'seconds' : null
+  if (!measure) return null
   const earlier = workouts
     .filter(each => each._id !== workout._id && each.date <= workout.date)
     .flatMap(each => each.exercises)
     .filter(each => each.name && nameKey(each) === nameKey(top))
-  return earlier.length ? Math.max(0, top.weight - Math.max(...earlier.map(heaviest))) : 0
+  const best = Math.max(0, ...earlier.map(each => most(each, measure)))
+  const better = Math.round((top[measure] - best) * 100) / 100
+  // cardio logged without a distance or time before is nothing to compare with
+  if (better <= 0 || !earlier.length || (measure !== 'weight' && !best)) return null
+  if (measure === 'weight') return `${better} lb more`
+  return measure === 'miles' ? `${better} mi farther` : `${timeText(better)} longer`
 }
 
 const startWeights = { barbell: BAR, dumbbell: 10, kettlebell: 10, machine: 20, bodyweight: 0 }
+
+// cardio that usually has a distance
+const goesFar = /run|jog|walk|cycl|bike|swim|row|treadmill|ellip|ski machine|hik/i
+
+function firstSet({ name, equipment }) {
+  if (equipment === 'cardio') return { miles: goesFar.test(name) ? 1 : 0, seconds: 600 }
+  return { weight: startWeights[equipment], reps: 8 }
+}
 
 // what the next set starts at: the same set last time, else the set just done
 export function nextSet(exercise, last) {
   const previous = exercise.sets.at(-1)
   const same = last?.sets[exercise.sets.length]
-  const start = previous && (!same || previous.weight !== (last.sets[exercise.sets.length - 1]?.weight || 0))
+  const isCardio = exercise.equipment === 'cardio'
+  const load = isCardio ? 'miles' : 'weight'
+  const start = previous && (!same || previous[load] !== (last.sets[exercise.sets.length - 1]?.[load] || 0))
     ? previous
     : same || last?.sets.at(-1)
-  return start
-    ? { weight: start.weight || 0, reps: start.reps || 0 }
-    : { weight: startWeights[exercise.equipment], reps: 8 }
+  if (!start) return firstSet(exercise)
+  return isCardio
+    ? { miles: start.miles || 0, seconds: start.seconds || 0 }
+    : { weight: start.weight || 0, reps: start.reps || 0 }
 }

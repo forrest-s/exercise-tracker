@@ -37,7 +37,7 @@ export default function Workout() {
           {top && (
             <>
               <Picture {...top} />
-              <p className='text-pencil-dim'>Top set: {describeSet(top)}{top.weight > 0 && ` for ${top.reps}`}</p>
+              <p className='text-pencil-dim'>{top.kind === 'cardio' ? 'Longest' : 'Top set'}: {describeSet(top)}{top.weight > 0 && ` for ${top.reps}`}</p>
             </>
           )}
         </>

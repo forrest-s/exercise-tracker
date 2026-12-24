@@ -1,6 +1,6 @@
 // a number to tap up and down, or type
 export default function Stepper({ label, unit, value, step, onChange }) {
-  const change = amount => onChange(String(Math.max(0, Number(value || 0) + amount)))
+  const change = amount => onChange(String(Math.max(0, Math.round((Number(value || 0) + amount) * 100) / 100)))
   const button = 'w-12 max-[22rem]:w-8 min-h-14 shrink-0 rounded-md bg-ink-pale text-ink text-3xl leading-none'
 
   return (

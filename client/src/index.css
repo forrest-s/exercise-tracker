@@ -29,6 +29,7 @@
   /* the pictures. pale plates need an outline on a light background */
   --color-steel: light-dark(#6d7c90, #8e9baf);
   --color-slab: light-dark(#a9b8c8, #5a677c);
+  --color-route: light-dark(#d8483b, #ff8a7e);
   --color-outline: light-dark(#252c38, transparent);
 }
 

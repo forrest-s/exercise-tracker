@@ -7,24 +7,25 @@ import { QueryStatus } from '../components/QueryStatus'
 import { useUser } from '../context/UserContext'
 import { toDay, weekday, weekStart, shortDay } from '../dates'
 import { readDraft } from '../draft'
-import { describeSet, improvement, newestFirst, topSet } from '../lifts'
+import { compareSets, describeSet, improvement, newestFirst, topSet } from '../lifts'
 import { useWorkouts } from '../queries'
 
 const SHOWN = 5
 
-// the workout to show at the top: the heaviest this week, or else the latest one
+// the workout to show at the top: the best this week, or else the latest one
 function pickHighlight(thisWeek, past) {
   const rated = (thisWeek.length ? thisWeek : past.slice(0, 1))
     .map(workout => ({ workout, top: topSet(workout) }))
     .filter(each => each.top)
-  return rated.toSorted((a, b) => b.top.weight - a.top.weight)[0]
+  return rated.toSorted((a, b) => compareSets(a.top, b.top))[0]
 }
 
 function caption({ workout, top }, workouts, isThisWeek) {
   const better = improvement(workout, workouts)
-  if (better) return `A new best, ${better} lb more than before.`
+  if (better) return `A new best, ${better} than before.`
   if (!isThisWeek) return `From your last workout, ${shortDay(workout.date)}.`
-  return top.weight ? 'Your heaviest lift this week.' : 'Your best set this week.'
+  if (top.weight) return 'Your heaviest lift this week.'
+  return top.kind === 'cardio' ? 'Your longest cardio this week.' : 'Your best set this week.'
 }
 
 export default function Home() {

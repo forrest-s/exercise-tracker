@@ -12,12 +12,15 @@ const exerciseSchema = new Schema({
     // decides which picture the app draws. Older exercises don't have it
     equipment: {
         type: String,
-        enum: ['barbell', 'dumbbell', 'kettlebell', 'machine', 'bodyweight']
+        enum: ['barbell', 'dumbbell', 'kettlebell', 'machine', 'bodyweight', 'cardio']
     },
+    // lifts have reps and weight, cardio has miles and seconds
     sets: [{
         reps: Number,
         setNum: Number,
-        weight: Number
+        weight: Number,
+        miles: Number,
+        seconds: Number
     }],
     user: {
         type: Schema.Types.ObjectId,

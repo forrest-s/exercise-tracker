@@ -7,16 +7,19 @@ import { useAddWorkout } from '../../queries'
 
 const LONGEST_MINUTES = 6 * 60
 
-// minutes since the start, unless the workout was clearly left open
-function minutesSince(startedAt) {
-  const minutes = Math.max(1, Math.round((Date.now() - startedAt) / 60000))
-  return minutes > LONGEST_MINUTES ? '' : String(minutes)
+// minutes since the start, unless the workout was clearly left open. Cardio is often written down
+// afterwards, so it is never less than the time spent on that
+function guessMinutes({ startedAt, exercises }) {
+  const cardio = exercises.flatMap(each => each.sets).reduce((sum, set) => sum + (set.seconds || 0), 0)
+  const elapsed = Math.round((Date.now() - startedAt) / 60000)
+  const minutes = Math.max(1, Math.round(cardio / 60), elapsed > LONGEST_MINUTES ? 0 : elapsed)
+  return elapsed > LONGEST_MINUTES && !cardio ? '' : String(minutes)
 }
 
 export default function FinishForm({ draft, update, onBack, onDiscard, onSaved }) {
   const addWorkout = useAddWorkout()
-  const [elapsed] = useState(() => minutesSince(draft.startedAt))
-  const duration = draft.duration ?? elapsed
+  const [guess] = useState(() => guessMinutes(draft))
+  const duration = draft.duration ?? guess
   const done = draft.exercises.filter(each => each.sets.length)
 
   function handleSubmit(event) {

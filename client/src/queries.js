@@ -28,7 +28,7 @@ export const useQuestionComments = id =>
   useQuery({ queryKey: ['comments', id], queryFn: () => get(`/api/comment/${id}`) })
 
 // exercise categories and their ids in the wger api
-export const categoryIds = { abs: 10, arms: 8, back: 12, calves: 14, chest: 11, legs: 9, shoulders: 13 }
+export const categoryIds = { abs: 10, arms: 8, back: 12, calves: 14, chest: 11, legs: 9, shoulders: 13, cardio: 15 }
 const ENGLISH = 2
 // the wger ids of the equipment the app has a picture for
 const kindsByEquipment = [[10, 'kettlebell'], [3, 'dumbbell'], [1, 'barbell'], [12, 'machine']]
@@ -47,7 +47,8 @@ async function getCatalog(category) {
     data.results.forEach(each => {
       const english = each.translations.find(translation => translation.language === ENGLISH)
       if (english) {
-        exercises.push({ id: each.uuid, name: english.name, equipment: catalogKind(english.name, each.equipment) })
+        const equipment = category === 'cardio' ? 'cardio' : catalogKind(english.name, each.equipment)
+        exercises.push({ id: each.uuid, name: english.name, equipment })
       }
     })
     url = data.next

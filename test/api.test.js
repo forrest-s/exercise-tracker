@@ -171,6 +171,20 @@ test('a workout can be saved together with new exercises', async () => {
   assert.equal(await count(), before)
 })
 
+test('cardio is saved with miles and seconds', async () => {
+  const save = (equipment, ...sets) => call('POST', '/api/workout', {
+    ...ann, body: { title: 'Run', date: '2026-01-04', duration: 30, exercises: [{ name: 'Run', equipment, sets }] }
+  })
+  const saved = await save('cardio', { setNum: 1, miles: 3.1, seconds: 1728 }, { setNum: 2, seconds: 60 })
+  assert.equal(saved.status, 200)
+  const [{ sets }] = (await call('GET', `/api/workout/${saved.body._id}`, ann)).body.exercises
+  assert.deepEqual(sets.map(({ miles, seconds, reps }) => [miles, seconds, reps]), [[3.1, 1728, undefined], [undefined, 60, undefined]])
+
+  assert.equal((await save('cardio', { setNum: 1, reps: 5, weight: 0 })).status, 400)
+  assert.equal((await save('barbell', { setNum: 1, seconds: 60 })).status, 400)
+  assert.equal((await save('cardio', { setNum: 1, seconds: -5 })).status, 400)
+})
+
 test('model references all point at a registered model', () => {
   for (const file of require('node:fs').readdirSync(`${__dirname}/../models`)) require(`../models/${file}`)
   for (const model of Object.values(mongoose.models)) {

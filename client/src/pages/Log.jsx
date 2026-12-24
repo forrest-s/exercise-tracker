@@ -59,6 +59,7 @@ export default function Log() {
       update={update}
       exercise={current}
       history={history}
+      workouts={workouts.data ?? []}
       onFinish={() => setIsFinishing(true)}
     />
   )

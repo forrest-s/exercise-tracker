@@ -1,4 +1,4 @@
-import { platesPerSide } from '../lifts'
+import { clock, platesPerSide } from '../lifts'
 
 const STEEL = 'var(--color-steel)'
 const plateLooks = {
@@ -166,12 +166,66 @@ export function Tally({ reps, small, ...props }) {
   )
 }
 
+const ROUTE = 'var(--color-route)'
+const MOST_DOTS = 15
+
+// a winding line with a dot for every mile, or for every 5 or 10 on long rides
+function Route({ miles, small, ...props }) {
+  const unit = [1, 5, 10, 25].find(each => miles / each <= MOST_DOTS) ?? miles / MOST_DOTS
+  const steps = miles / unit
+  const height = small ? 36 : 132
+  const line = small ? 3 : 7
+  // short routes are drawn to scale, the rest fill the width
+  const full = (small ? 84 : 320) / steps
+  const step = unit > 1 ? full : Math.min(small ? 20 : 95, full)
+  const dot = Math.min(small ? 3.5 : 9, Math.max(line * .8, step * .3))
+  const point = at => [line + dot + at * step, height / 2 + Math.sin(at * 3.3) * height * .3].map(each => each.toFixed(1))
+  const points = Array.from({ length: Math.ceil(steps * 20) + 1 }, (_, index) => point(Math.min(steps, index / 20)).join(' '))
+  return (
+    <Svg {...props} width={steps * step + 2 * (line + dot)} height={height} label={`Route, ${miles} miles`}>
+      <path d={`M${points.join('L')}`} stroke={ROUTE} strokeWidth={line} />
+      {Array.from({ length: Math.floor(steps) + 1 }, (_, index) => {
+        const [cx, cy] = point(index)
+        return <circle key={index} cx={cx} cy={cy} r={dot} fill={ROUTE} />
+      })}
+    </Svg>
+  )
+}
+
+// fills up over an hour, with another ring inside it for every hour after that
+function Ring({ seconds, small, ...props }) {
+  const size = small ? 36 : 132
+  const line = small ? 4.5 : 11
+  const hours = Math.min(small ? 2 : 4, seconds / 3600)
+  return (
+    <Svg {...props} width={size} height={size} label={clock(seconds)}>
+      {Array.from({ length: Math.max(1, Math.ceil(hours)) }, (_, index) => {
+        const look = { cx: size / 2, cy: size / 2, r: size / 2 - line / 2 - index * line * 1.4 - 1, strokeWidth: line }
+        const filled = Math.min(1, hours - index) * 100
+        return (
+          <g key={index}>
+            <circle {...look} stroke='var(--color-slab)' />
+            {filled > 0 && (
+              <circle {...look} stroke={ROUTE} pathLength='100' strokeDasharray={`${filled} 100`} strokeLinecap='butt' transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+            )}
+          </g>
+        )
+      })}
+    </Svg>
+  )
+}
+
 const pictures = { barbell: Barbell, dumbbell: Dumbbell, kettlebell: Kettlebell, machine: Machine }
 
 // draws what was lifted. small ones go beside a workout in a list
-export default function Picture({ kind, weight, reps, small }) {
+export default function Picture({ kind, weight, reps, miles, seconds, small }) {
   const Drawing = weight > 0 && pictures[kind]
   const className = small ? 'h-9 w-auto max-w-28 shrink-0' : 'h-33 w-full max-w-sm mx-auto'
+  if (kind === 'cardio') {
+    return miles > 0
+      ? <Route miles={miles} small={small} className={className} />
+      : <Ring seconds={seconds} small={small} className={className} />
+  }
   return Drawing
     ? <Drawing weight={weight} small={small} className={className} />
     : <Tally reps={reps} small={small} className={small ? className : 'h-26 my-3.5 w-full max-w-sm mx-auto'} />

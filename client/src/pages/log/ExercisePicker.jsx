@@ -39,7 +39,7 @@ export default function ExercisePicker({ history, historyQuery, onPick, onBack }
             <span className='sr-only'>Search exercises</span>
             <input className='field border-transparent' type='search' placeholder='Search by name' value={search} onChange={event => setSearch(event.target.value)} />
           </label>
-          <div role='group' aria-label='Muscle group' className='flex flex-wrap gap-2'>
+          <div role='group' aria-label='Kind of exercise' className='flex flex-wrap gap-2'>
             {['', ...Object.keys(categoryIds)].map(each => (
               <button
                 key={each}
@@ -56,7 +56,7 @@ export default function ExercisePicker({ history, historyQuery, onPick, onBack }
     >
       {!category && !historyQuery.data && <QueryStatus query={historyQuery} />}
       {!category && historyQuery.data && !done.length && (
-        <p>{history.size ? 'Nothing you have done matches that. Choose a muscle group to search all exercises.' : 'Choose a muscle group to find your first exercise.'}</p>
+        <p>{history.size ? 'Nothing you have done matches that. Choose a muscle group or cardio to search all exercises.' : 'Choose a muscle group or cardio to find your first exercise.'}</p>
       )}
       {!category && done.length > 0 && (
         <ul>
