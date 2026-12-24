@@ -1,1 +1,25 @@
-exercise tracker app with authentication
+# Exercise Tracker
+
+Log workouts, share them, and ask questions in a forum. Built with MongoDB, Express, React and Node.
+
+## Run locally
+
+You need Node 24 and a MongoDB database.
+
+1. Copy `.env.example` to `.env` and fill it in.
+2. `npm install`, then `npm start` to run the API on port 9000.
+3. In another terminal, `cd client`, `npm install`, then `npm start` to run the client on port 3000.
+
+`npm test` runs the API tests. They use a temporary MongoDB, downloaded on the first run.
+
+## Deploy on Render
+
+| Setting | Value |
+|---|---|
+| Build command | `npm ci --omit=dev && npm run build` |
+| Start command | `npm start` |
+| Environment variables | `MONGODB_URI`, `SECRET` |
+
+The server exits at startup if either variable is missing or the database can't be reached.
+Render reads the Node version from `engines` in `package.json`; a `NODE_VERSION` variable overrides it.
+Changing `SECRET` signs everyone out.

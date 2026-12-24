@@ -1,41 +1,23 @@
 const express = require('express')
 const exerciseRouter = express.Router()
 const Exercise = require('../models/exercise')
+const Workout = require('../models/workout')
+const { asyncRoute } = require('../lib/http')
 
-// get all workouts
-exerciseRouter.get('/', (req, res, next) => {
-    req.body.user = req.user._id
-    Exercise.find({user: req.user._id}, (err, exercises) => {
-        if (err) {
-            res.status(500)
-            return next(err)
-        }
-        return res.status(200).send(exercises)
-    })
-})
-// get all workouts for shared, no user req
-exerciseRouter.get('/forum', (req, res, next) => {
-    Exercise.find((err, exercises) => {
-        if (err) {
-            res.status(500)
-            return next(err)
-        }
-        return res.status(200).send(exercises)
-    })
-})
-
-// post new workout
-exerciseRouter.post('/', (req, res, next) => {
-    req.body.user = req.user._id
-    const newExercise = new Exercise (req.body)
-    newExercise.save((err, exercise) => {
-        if (err) {
-            res.status(500)
-            return next(err)
-        }
-        return res.status(200).send(exercise)   
-    })
-})
-
+// get all of the user's exercises
+exerciseRouter.get('/', asyncRoute(async (req, res) => {
+  return res.status(200).send(await Exercise.find({ user: req.user._id }))
+}))
+// get the exercises in shared workouts, from any user
+exerciseRouter.get('/forum', asyncRoute(async (req, res) => {
+  const ids = await Workout.distinct('exercises', { 'shared.isShared': true })
+  return res.status(200).send(await Exercise.find({ _id: { $in: ids } }))
+}))
+// post new exercise
+exerciseRouter.post('/', asyncRoute(async (req, res) => {
+  const { name, category, id, desc, sets } = req.body
+  const exercise = await Exercise.create({ name, category, id, desc, sets, user: req.user._id })
+  return res.status(200).send(exercise)
+}))
 
 module.exports = exerciseRouter

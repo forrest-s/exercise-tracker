@@ -1,17 +1,7 @@
-import React, { useEffect, useState } from 'react'
-import axios from 'axios'
-import { set } from 'mongoose'
-
+import React, { useState } from 'react'
+import userAxios from '../api'
 
 export const ProfileContext = React.createContext()
-
-const userAxios = axios.create()
-
-userAxios.interceptors.request.use(config => {
-    const token = localStorage.getItem('token')
-    config.headers.Authorization = `Bearer ${token}`
-    return config
-})
 
 export default function ProfileProvider(props) {
     const userExercisesInit = {
@@ -26,9 +16,9 @@ export default function ProfileProvider(props) {
     function handleUserWorkoutsSort(event) {
         const { value } = event.target
         if (value === 'most-exercises') {
-            setSortUserWorkouts(prevState => userWorkouts.sort((a, b) => {return b.exercises.length - a.exercises.length}))
+            setSortUserWorkouts(prevState => [...userWorkouts].sort((a, b) => {return b.exercises.length - a.exercises.length}))
         } else if (value === 'least-exercises') {
-            setSortUserWorkouts(prevState => userWorkouts.sort((a, b) => {return a.exercises.length - b.exercises.length}))
+            setSortUserWorkouts(prevState => [...userWorkouts].sort((a, b) => {return a.exercises.length - b.exercises.length}))
         } else if (value === 'shared') {
             setSortUserWorkouts(prevState => userWorkouts.filter(each => each.shared.isShared))
         } else if (value === 'private') {
@@ -38,7 +28,7 @@ export default function ProfileProvider(props) {
     // get a specific workout
     const getWorkout = async (workoutId) => {
         const workout = await userAxios.get(`/api/workout/${workoutId}`)
-        return workout.data
+        return { ...workout.data, date: workout.data.date.slice(0, 10) }
     }
     // share a workout
     function shareWorkout(workoutId) {
@@ -51,9 +41,12 @@ export default function ProfileProvider(props) {
     }
     // delete a workout
     function deleteWorkout(workoutId) {
-        userAxios.delete(`/api/workout/${workoutId}`)
-            .then(res => setUserWorkouts(prevState => prevState.filter(each => each._id !== res.data._id)))
-            .catch(err => console.log(err))
+        return userAxios.delete(`/api/workout/${workoutId}`)
+            .then(res => {
+                const others = prevState => prevState.filter(each => each._id !== res.data._id)
+                setUserWorkouts(others)
+                setSortUserWorkouts(others)
+            })
     }
     // get all user workouts
     function getUserWorkouts() {

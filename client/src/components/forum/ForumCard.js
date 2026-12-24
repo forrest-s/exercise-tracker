@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import AddForumComment from './AddForumComment'
-import { useLocation, useOutletContext } from 'react-router-dom'
+import { useOutletContext, useParams } from 'react-router-dom'
 import { SparklesIcon } from '@heroicons/react/solid'
 import { UserCircleIcon } from '@heroicons/react/outline'
 
 
 export default function ForumCard(props) {
-    const location = useLocation()
+    const { forumId: _id } = useParams()
     const { getForumCardInfo, postForumCommentUpdated, likeCommentQuestion, likeQuestion, getShared } = useOutletContext()
-    const {_id} = location.state
 
     const [comment, setComment] = useState({comment: ''})
 

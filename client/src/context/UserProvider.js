@@ -3,14 +3,6 @@ import axios from 'axios'
 
 export const UserContext = React.createContext()
 
-const userAxios = axios.create()
-
-userAxios.interceptors.request.use(config => {
-  const token = localStorage.getItem("token")
-  config.headers.Authorization = `Bearer ${token}`
-  return config
-})
-
 export default function UserProvider(props){
   const initState = { 
     user: JSON.parse(localStorage.getItem("user")) || {}, 
@@ -31,8 +23,9 @@ export default function UserProvider(props){
           user,
           token
         }))
+        window.location.reload()
       })
-      .catch(err => handleAuthErr(err.response.data.errMsg))
+      .catch(handleAuthErr)
   }
 
   function login(credentials){
@@ -49,7 +42,7 @@ export default function UserProvider(props){
         }))
         window.location.reload()
       })
-      .catch(err => handleAuthErr(err.response.data.errMsg))
+      .catch(handleAuthErr)
   }
 
   function logout(){
@@ -61,7 +54,8 @@ export default function UserProvider(props){
     })
   }
 
-  function handleAuthErr(errMsg){
+  function handleAuthErr(err){
+    const errMsg = err.response?.data?.errMsg || 'Could not reach the server. Please try again.'
     setUserState(prevState => ({
       ...prevState,
       errMsg

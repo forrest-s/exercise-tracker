@@ -22,7 +22,7 @@ import { ExerciseContext } from './context/exerciseProvider'
 
 export default function App(){
   const { token } = useContext(UserContext)
-  const { userExercises, getAllCategories } = useContext(ExerciseContext)
+  const { userExercises } = useContext(ExerciseContext)
   const { deleteWorkout, getWorkoutsExercises, getWorkout } = useContext(ProfileContext)
   const { getQuestion, oneForum, likeQuestion, postForumComment, getShared, renderForumProvider } = useContext(ForumContext)
   
@@ -36,14 +36,7 @@ export default function App(){
   }
 
   useEffect(() => {
-    if (token) {
-      let isMounted = true
-      if (isMounted) {
-        renderApp()
-        return () => isMounted = false
-      }
-    }
-    getAllCategories()
+    if (token) renderApp()
   }, [token])
   
   return (
@@ -51,11 +44,11 @@ export default function App(){
       <Routes>
         <Route path='/' element={<Layout renderApp={renderApp} />} >
           <Route index element={ token ? <Navigate to='/profile' /> : <Auth /> } />
-          <Route path='profile' element={ token ? <Profile getAllCategories={getAllCategories} getWorkoutsExercises={getWorkoutsExercises} getShared={getShared} renderForumProvider={renderForumProvider} /> : <Navigate to='/' replace /> } >
+          <Route path='profile' element={ token ? <Profile getWorkoutsExercises={getWorkoutsExercises} getShared={getShared} renderForumProvider={renderForumProvider} /> : <Navigate to='/' replace /> } >
             <Route index element={ token ? <ProfileHome /> : <Navigate to='/' replace /> } />
             <Route path='user' element={ token ? <ProfileUser props={userExercises} /> : <Navigate to='/' replace /> } />
             <Route path='workouts' element= { token ? <Workout {...allProfileContext} /> : <Navigate to='/' replace /> } />
-            <Route path='workouts/:workoutId' element= { token ? <WorkoutCard props={deleteWorkout} getWorkout={getWorkout} getWorkoutsExercises={getWorkoutsExercises} /> : <Navigate to='/' replace /> } />
+            <Route path='workouts/:workoutId' element= { token ? <WorkoutCard deleteWorkout={deleteWorkout} getWorkout={getWorkout} getWorkoutsExercises={getWorkoutsExercises} /> : <Navigate to='/' replace /> } />
           </Route>
           <Route path='forum' element={ token ? <Forum {...allForumContext} /> : <Navigate to='/' replace /> }>
             <Route index element={ token ? <ForumHome renderForumProvider={renderForumProvider} /> : <Navigate to='/' replace /> } /> 
