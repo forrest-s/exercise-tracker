@@ -14,12 +14,7 @@ export default function ForumProvider(props) {
         userQuestions: [],
         questionComments: [],
         userComments: [],
-        likedWorkouts: [],
         agreedComments: [],
-        exercises: [],
-        allWorkouts: [],
-        notSharedWorkouts: [],
-        sharedWorkouts: [],
         questionInputs: {
             question: '',
             category: '',
@@ -31,37 +26,9 @@ export default function ForumProvider(props) {
     const [forum, setForum] = useState(initForum)
     const [oneForum, setOneForum] = useState({comments: [], info: {}})
     const [allComments, setAllComments] = useState([])
-    const [allShared, setAllShared] = useState({allExercises: [], allShared: [], shared: [], filter: []})
+    const [allShared, setAllShared] = useState([])
     const [liked, setLiked] = useState([])
     const [agreedComments, setAgreedComments] = useState([])
-    // filters workout by all shared or user liked
-    function handleLikedWorkoutsFilter(event) {
-        const { value } = event.target
-        console.log(value)
-        if (value === 'all') {
-            setAllShared(prevState => ({
-                ...prevState,
-                filter: prevState.allShared.filter(each => {
-                    each.sharedObj = prevState.shared.find(sharedObj => sharedObj._id == each.sharedWorkout)
-                    // the workout may have been deleted
-                    return each.sharedObj
-                })
-            }))
-        } else if (value === 'liked') {
-            setAllShared(prevState => ({
-                ...prevState,
-                filter: prevState.allShared.filter(each => {
-                    const findLiked = each.likeWorkout.find(id => id == tokenState.user._id)
-                    if (findLiked === undefined) {
-                        return
-                    }
-                    const sharedObj = prevState.shared.find(sharedObj => sharedObj._id == each.sharedWorkout)
-                    each.sharedObj = sharedObj
-                    return sharedObj
-                })
-            }))
-        }
-    }
     // delete a comment on a question
     const deleteComment = async(commentId) => {
         try {
@@ -95,44 +62,16 @@ export default function ForumProvider(props) {
             console.error(err)
         }
     }
-    // get allShared workouts from db, replace WorkoutIds w/WorkoutObjs
+    // get all shared workouts, and the user's comments
     const getShared = async () => {
         try {
-            const sharedExercises = await userAxios.get('/api/workout/shared')
-            setAllShared(prevState => ({
-                ...prevState,
-                allShared: sharedExercises.data
-            }))
-            const allExercises = await userAxios.get('/api/exercise/forum')
-            setAllShared(prevState => ({
-                ...prevState,
-                allExercises: allExercises.data
-            }))
-            const shared = await userAxios.get('/api/forum/share')
-                setAllShared(prevState => ({
-                    ...prevState,
-                    shared: shared.data.map(workout => {
-                        const findExerciseObjs = workout.exercises.map(exerciseId => {
-                            return allExercises.data.find(exercise => exercise._id === exerciseId)
-                        })
-                        const dateArray = workout.date.split('')
-                        workout.exercises = findExerciseObjs
-                        dateArray.splice(10)
-                        workout.date = dateArray.join('')
-                        return workout
-                    })
-                }))
+            const shared = await userAxios.get('/api/workout/shared')
+            setAllShared(shared.data)
             const userComments = await userAxios.get('/api/forum/comments')
             setForum(prevState => ({
                 ...prevState,
                 questionComments: userComments.data
             }))
-            const likedWorkouts = await userAxios.get('/api/forum/share/liked').then(res => {
-                setForum(prevState => ({
-                    ...prevState,
-                    likedWorkouts: res.data
-                }))
-            })
         }
         catch(err) {
             console.error(err)
@@ -141,44 +80,12 @@ export default function ForumProvider(props) {
     // remove workout from shared db, update shared flag
     const unshareWorkout = async (workoutId) => {
         await userAxios.delete(`/api/workout/${workoutId}/shared`)
-        getWorkouts()
         getShared()
     }
     // add workout to shared db, update shared flag
     const shareWorkout = async (workoutId) => {
         await userAxios.post('/api/workout/shared', {"sharedWorkout": workoutId})
-        getWorkouts()
         getShared()
-    }
-    // get all workouts from db for user
-    const getWorkouts = async () => {
-        try {
-            // console.log('getting workouts')
-            const exercise = await userAxios.get('/api/exercise')
-            setForum(prevState => ({
-                ...prevState,
-                exercises: [...exercise.data]
-            }))
-            const workout = await userAxios.get('/api/workout')
-            setForum(prevState => ({
-                ...prevState,
-                allWorkouts: [...workout.data.map(workout => {
-                    const exerciseObj = workout.exercises.map(each => {
-                        return prevState.exercises.find(exercise => exercise._id === each)
-                    })
-                    workout.exercises = exerciseObj
-                    const dateArray = workout.date.split('')
-                    dateArray.splice(10)
-                    workout.date = dateArray.join('')
-                    return workout
-                })],
-                sharedWorkouts: [...workout.data.filter(each => each.shared.isShared)],
-                notSharedWorkouts: [...workout.data.filter(each => !each.shared.isShared)]
-            }))
-        }
-        catch(err) {
-            console.error(err)
-        }
     }
     // get all forum questions
     const getForumQuestions = async () => {
@@ -357,7 +264,6 @@ export default function ForumProvider(props) {
     const renderForumProvider = async () => {
         try {
             const getForum = await getAllForum()
-            const getWorkout = await getWorkouts()
         }
         catch(err) {
             console.error(err)
@@ -368,7 +274,6 @@ export default function ForumProvider(props) {
             value={{
                 ...forum,
                 agreedComments,
-                handleLikedWorkoutsFilter,
                 setForum,
                 renderForumProvider,
                 questionDelete,
@@ -377,7 +282,6 @@ export default function ForumProvider(props) {
                 getShared,
                 tokenState,
                 likeCommentQuestion,
-                getWorkouts,
                 handleQuestionChange,
                 handleQuestionSubmit,
                 getAllForum,

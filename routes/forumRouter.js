@@ -2,17 +2,12 @@ const express = require('express')
 const forumRouter = express.Router()
 const Forum = require('../models/forum')
 const Comment = require('../models/questionComment')
-const Workout = require('../models/workout')
 const Shared = require('../models/sharedWorkout')
 const { asyncRoute, findOr404, requireOwner, toggleUser } = require('../lib/http')
 
 // get all forum questions
 forumRouter.get('/', asyncRoute(async (req, res) => {
   return res.status(200).send(await Forum.find())
-}))
-// get all shared workouts from workout db w/ shared flag
-forumRouter.get('/share', asyncRoute(async (req, res) => {
-  return res.status(200).send(await Workout.find({ 'shared.isShared': true }))
 }))
 // get liked workouts
 forumRouter.get('/share/liked', asyncRoute(async (req, res) => {

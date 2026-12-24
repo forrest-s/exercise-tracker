@@ -12,7 +12,7 @@ const sharedCommentSchema = new Schema({
     },
     sharedId: {
         type: Schema.Types.ObjectId,
-        ref: 'SharedWorkouts',
+        ref: 'shared-workout',
         required: true
     },
     user: {

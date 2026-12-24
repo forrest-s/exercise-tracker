@@ -12,12 +12,7 @@ if (missing.length) {
 const app = require('./app')
 const port = PORT || 9000
 
-mongoose.connect(MONGODB_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-  useCreateIndex: true,
-  useFindAndModify: false
-})
+mongoose.connect(MONGODB_URI)
   .then(() => {
     console.log('Connected to mongodb')
     app.listen(port, () => console.log(`server is on ${port}`))

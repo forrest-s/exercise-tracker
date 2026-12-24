@@ -45,9 +45,7 @@ const share = ({ token }, id) => call('POST', '/api/workout/shared', { token, bo
 
 before(async () => {
   mongo = await MongoMemoryServer.create()
-  await mongoose.connect(mongo.getUri(), {
-    useNewUrlParser: true, useUnifiedTopology: true, useCreateIndex: true, useFindAndModify: false
-  })
+  await mongoose.connect(mongo.getUri())
   await User.init()
   server = app.listen(0)
   base = `http://127.0.0.1:${server.address().port}`
@@ -110,7 +108,7 @@ test('unsharing never deletes the workout', async () => {
   const res = await call('DELETE', `/api/workout/${id}/shared`, ann)
   assert.equal(res.status, 200)
   assert.equal(res.body.shared.isShared, false)
-  assert.equal(await Shared.exists({ sharedWorkout: id }), false)
+  assert.equal(await Shared.exists({ sharedWorkout: id }), null)
   assert.equal((await share(ann, id)).status, 200)
 })
 
@@ -125,7 +123,8 @@ test("users cannot change each other's workouts", async () => {
 
 test('private workouts and exercises are only visible to their owner', async () => {
   const { id, exerciseId } = await newWorkout(ann)
-  const sees = async () => (await call('GET', '/api/exercise/forum', bob)).body.some(each => each._id === exerciseId)
+  const sees = async () => (await call('GET', '/api/workout/shared', bob)).body
+    .some(each => each.sharedWorkout.exercises.some(exercise => exercise._id === exerciseId))
   assert.equal((await call('GET', `/api/workout/${id}`, bob)).status, 404)
   assert.equal(await sees(), false)
   const mine = await call('GET', `/api/workout/${id}`, ann)
@@ -139,11 +138,33 @@ test('private workouts and exercises are only visible to their owner', async () 
   assert.equal(await sees(), true)
 })
 
+test('workout lists include their exercises, and skip share records without a workout', async () => {
+  const { id } = await newWorkout(ann)
+  const mine = (await call('GET', '/api/workout', ann)).body.find(each => each._id === id)
+  assert.equal(mine.exercises[0].name, 'Squat')
+
+  await share(ann, id)
+  const orphan = await Shared.create({ sharedWorkout: new mongoose.Types.ObjectId() })
+  const shared = (await call('GET', '/api/workout/shared', bob)).body
+  assert.equal(shared.find(each => each.sharedWorkout._id === id).sharedWorkout.exercises[0].name, 'Squat')
+  assert.ok(!shared.some(each => each._id === String(orphan._id)))
+})
+
+test('model references all point at a registered model', () => {
+  for (const file of require('node:fs').readdirSync(`${__dirname}/../models`)) require(`../models/${file}`)
+  for (const model of Object.values(mongoose.models)) {
+    model.schema.eachPath((path, type) => {
+      const ref = type.options.ref || type.embeddedSchemaType?.options.ref
+      if (ref) assert.ok(mongoose.models[ref], `${model.modelName}.${path} -> ${ref}`)
+    })
+  }
+})
+
 test('deleting a shared workout deletes its shared record', async () => {
   const { id } = await newWorkout(ann)
   await share(ann, id)
   assert.equal((await call('DELETE', `/api/workout/${id}`, ann)).status, 200)
-  assert.equal(await Shared.exists({ sharedWorkout: id }), false)
+  assert.equal(await Shared.exists({ sharedWorkout: id }), null)
 })
 
 test('liking a shared workout toggles', async () => {

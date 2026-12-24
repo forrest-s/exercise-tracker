@@ -12,7 +12,7 @@ export default function NewWorkoutForm(props) {
         newWorkoutExercises,
         setNewWorkoutExercises
     } = useContext(ExerciseContext)
-    const { postNewWorkout, allUserExercises, getUserWorkouts, getWorkoutsExercises } = useContext(ProfileContext)
+    const { postNewWorkout, allUserExercises } = useContext(ProfileContext)
     // init objects for exer/workout
     const exerciseInit = {
         name: '',
@@ -112,7 +112,6 @@ export default function NewWorkoutForm(props) {
         setExercise(exerciseInit)
         setDisplayState({ showPostedExercises: false })
         setNewWorkoutExercises([])
-        // getUserWorkouts()
     }
     // adds previously posted exercise to current new exercises for workout
     function addPostedExercises(event) {
@@ -124,7 +123,7 @@ export default function NewWorkoutForm(props) {
     function handlePostedExercisesChange(event) {
         const { value, checked } = event.target
         if (checked) {
-            const exerciseObj = allUserExercises.objects.find(each => each._id === value)
+            const exerciseObj = allUserExercises.find(each => each._id === value)
             setPostedExercises(prevState => [...prevState, exerciseObj])
             // setWorkoutInfo(prevState => ({ ...prevState, exercises: [...prevState.exercises, value] }))
         }
@@ -223,7 +222,7 @@ export default function NewWorkoutForm(props) {
                             className='w-11/12 form-control carousel rounded-box' 
                             style={{ display: !displayState.showPostedExercises && 'none' }}
                             >
-                            {allUserExercises.objects.map(each =>
+                            {allUserExercises.map(each =>
                             <li 
                                 key={each._id} 
                                 className='dropdown dropdown-hover cursor-pointer label carousel-item border-1 border-black text-zinc-100 '

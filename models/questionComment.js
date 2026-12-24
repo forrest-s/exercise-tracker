@@ -24,11 +24,7 @@ const questionCommentSchema = new Schema({
         type: Schema.Types.ObjectId,
         ref: 'User'
     }],
-    username: String,
-    user: {
-        type: Schema.Types.ObjectId,
-        ref: 'User'
-    }
+    username: String
 }) 
 
 module.exports = mongoose.model("question-comment", questionCommentSchema)

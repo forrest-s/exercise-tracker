@@ -62,7 +62,7 @@ export default function WorkoutCard(props) {
                 </button>
             </div>
             <div className='w-full flex flex-col items-center'>
-            {exercises.filter(Boolean).map(each => 
+            {exercises.map(each => 
                 <div className='collapse w-full mb-2' key={each._id}>
                     <input type='checkbox'></input>
                     <span className='collapse-title flex flex-row w-full justify-between'>

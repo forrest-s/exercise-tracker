@@ -24,7 +24,7 @@ const forumSchema = new Schema({
     }],
     comments: [{
         type: Schema.Types.ObjectId,
-        ref: 'QuestionComment'
+        ref: 'question-comment'
     }],
     username: String,
     user: {

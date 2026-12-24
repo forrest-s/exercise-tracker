@@ -7,17 +7,23 @@ const Workout = require('../models/workout')
 const Shared = require('../models/sharedWorkout')
 const { asyncRoute, httpError, findOr404, requireOwner, toggleUser } = require('../lib/http')
 
-// get all of the user's workouts
+// get all of the user's workouts with their exercises
 workoutRouter.get('/', asyncRoute(async (req, res) => {
-  return res.status(200).send(await Workout.find({ user: req.user._id }))
+  return res.status(200).send(await Workout.find({ user: req.user._id }).populate('exercises'))
 }))
 // get all liked workouts
 workoutRouter.get('/liked', asyncRoute(async (req, res) => {
   return res.status(200).send(await Shared.find({ likeWorkout: req.user._id }))
 }))
-// get all shared workouts
+// get all shared workouts, each with its workout and exercises
 workoutRouter.get('/shared', asyncRoute(async (req, res) => {
-  return res.status(200).send(await Shared.find())
+  const shared = await Shared.find().populate({
+    path: 'sharedWorkout',
+    match: { 'shared.isShared': true },
+    populate: { path: 'exercises' }
+  })
+  // older data has records whose workout was deleted
+  return res.status(200).send(shared.filter(each => each.sharedWorkout))
 }))
 // like/unlike shared workout
 workoutRouter.put('/shared/:sharedId', asyncRoute(async (req, res) => {
@@ -30,7 +36,7 @@ workoutRouter.get('/:workoutId', asyncRoute(async (req, res) => {
   if (String(workout.user) !== req.user._id && !workout.shared.isShared) {
     throw httpError(404, 'Workout not found')
   }
-  return res.status(200).send(await workout.populate('exercises').execPopulate())
+  return res.status(200).send(await workout.populate('exercises'))
 }))
 // share a workout
 workoutRouter.post('/shared', asyncRoute(async (req, res) => {
@@ -41,7 +47,7 @@ workoutRouter.post('/shared', asyncRoute(async (req, res) => {
   const updatedWorkout = await Workout.findByIdAndUpdate(
     workout._id,
     { $set: { 'shared.isShared': true, 'shared.sharedId': [shared._id] } },
-    { new: true }
+    { returnDocument: 'after' }
   )
   return res.status(200).send(updatedWorkout)
 }))
@@ -53,7 +59,7 @@ workoutRouter.delete('/:workoutId/shared', asyncRoute(async (req, res) => {
   const updatedWorkout = await Workout.findByIdAndUpdate(
     workout._id,
     { $set: { 'shared.isShared': false, 'shared.sharedId': [] } },
-    { new: true }
+    { returnDocument: 'after' }
   )
   return res.status(200).send(updatedWorkout)
 }))
