@@ -22,7 +22,7 @@ export default function ForumShare() {
             </button>
         </span>
         <ul className='flex flex-row flex-wrap gap-5 p-1.5'>
-            {each.sharedObj.exercises.map(exercise => 
+            {each.sharedObj.exercises.filter(Boolean).map(exercise => 
                 <ul key={exercise._id}>
                     <li>{exercise.name}</li>
                     <ul>
@@ -60,6 +60,7 @@ export default function ForumShare() {
             <div style={{display: filter.length && 'none'}} className='col-start-1 col-end-5'>
                 {!shared ? 'add a workout to share' : shared.map(each => {
                 const sharedObj = allShared.find(sharedWorkout => sharedWorkout.sharedWorkout == each._id)
+                if (!sharedObj) return null
                 return (
                 <div className='flex flex-col p-1' key={each._id}>
                 <span className='flex flex-row justify-between items-center w-full border-b-2 border-sky-700'>
@@ -77,7 +78,7 @@ export default function ForumShare() {
                     </button>
                 </span>
                 <ul className='flex flex-row flex-wrap gap-5 p-1.5'>
-                    {each.exercises.map(exercise => 
+                    {each.exercises.filter(Boolean).map(exercise => 
                         <ul key={exercise._id}>
                             <li>{exercise.name}</li>
                             <ul>

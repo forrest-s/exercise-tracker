@@ -2,52 +2,23 @@ const express = require('express')
 const commentRouter = express.Router()
 const Comment = require('../models/questionComment')
 const Forum = require('../models/forum')
-
+const { asyncRoute, findOr404, requireOwner } = require('../lib/http')
 
 // get all comments
-commentRouter.get('/', (req, res, next) => {
-    req.body.user = req.user._id
-    Comment.find((err, comments) => {
-        if (err) {
-            res.status(500)
-            return next(er)
-        }
-        return res.status(200).send(comments)
-    })
-})
+commentRouter.get('/', asyncRoute(async (req, res) => {
+  return res.status(200).send(await Comment.find())
+}))
 // get all comments for a question
-commentRouter.get('/:forumId', (req, res, next) => {
-    req.body.user = req.user._id
-    Comment.find({questionId: req.params.forumId}, (err, comments) => {
-        if (err) {
-            res.status(500)
-            return next(err)
-        }
-        return res.status(200).send(comments)
-    })
-})
+commentRouter.get('/:forumId', asyncRoute(async (req, res) => {
+  return res.status(200).send(await Comment.find({ questionId: req.params.forumId }))
+}))
 // delete a comment
-commentRouter.delete('/:commentId', (req, res, next) => {
-    req.body.user = req.user._id
-    Comment.findOneAndDelete({ _id: req.params.commentId }, (err, deletedComment) => {
-        if (err) {
-            res.status(500)
-            return next(err)
-        }
-        Forum.findOneAndUpdate(
-            { _id: deletedComment.questionId },
-            { $pull: { 'comments': req.params.commentId } },
-            { new: true },
-            (err, updatedForum) => {
-                if (err) {
-                    res.status(500)
-                    return next(err)
-                }
-                return res.status(200).send(deletedComment)
-            }
-        )
-    })
-})
-
+commentRouter.delete('/:commentId', asyncRoute(async (req, res) => {
+  const comment = await findOr404(Comment, req.params.commentId, 'Comment')
+  requireOwner(comment, req)
+  await Comment.deleteOne({ _id: comment._id })
+  await Forum.updateOne({ _id: comment.questionId }, { $pull: { comments: comment._id } })
+  return res.status(200).send(comment)
+}))
 
 module.exports = commentRouter

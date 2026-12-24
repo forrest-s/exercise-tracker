@@ -1,18 +1,13 @@
 import React, { useContext, useState } from 'react'
-import { ExerciseContext } from '../../context/exerciseProvider'
+import { ExerciseContext, categoryIds } from '../../context/exerciseProvider'
 import { ProfileContext } from '../../context/profileProvider'
 
 import { TrashIcon } from '@heroicons/react/solid'
 
 export default function NewWorkoutForm(props) {
     const {
-        abs,
-        arms,
-        back,
-        calves,
-        chest,
-        legs,
-        shoulders,
+        catalog,
+        loadCategory,
         postNewExercise,
         newWorkoutExercises,
         setNewWorkoutExercises
@@ -36,7 +31,7 @@ export default function NewWorkoutForm(props) {
         exercises: []
     }
     // state
-    const [category, setCategory] = useState({ category: [] })
+    const [loadError, setLoadError] = useState('')
     const [exercise, setExercise] = useState(exerciseInit)
     const [sets, setSets] = useState([])
     const [postedExercises, setPostedExercises] = useState([])
@@ -50,90 +45,22 @@ export default function NewWorkoutForm(props) {
             showNewExerciseForm: !prevState.showNewExerciseForm
         }))
     }
-    // updates exercise category with each change, 
-    // update category list with all exercises for selected category
+    // updates exercise category with each change, loads the exercises for it
     function handleCategoryChange(event) {
-        const { value } = event.target
-        if (value === 'abs') {
-            setCategory(prevState => ({ category: abs }))
-            setExercise(prevState => ({
-                ...prevState,
-                category: {
-                    title: 'abs',
-                    id: 10
-                }
-            }))
-        }
-        else if (value === 'arms') {
-            setCategory(prevState => ({ category: arms }))
-            setExercise(prevState => ({
-                ...prevState,
-                category: {
-                    title: 'arms',
-                    id: 8
-                }
-            }))
-        }
-        else if (value === 'back') {
-            setCategory(prevState => ({ category: back }))
-            setExercise(prevState => ({
-                ...prevState,
-                category: {
-                    title: 'back',
-                    id: 12
-                }
-            }))
-        }
-        else if (value === 'calves') {
-            setCategory(prevState => ({ category: calves }))
-            setExercise(prevState => ({
-                ...prevState,
-                category: {
-                    title: 'calves',
-                    id: 14
-                }
-            }))
-        }
-        else if (value === 'chest') {
-            setCategory(prevState => ({ category: chest }))
-            setExercise(prevState => ({
-                ...prevState,
-                category: {
-                    title: 'chest',
-                    id: 11
-                }
-            }))
-        }
-        else if (value === 'legs') {
-            setCategory(prevState => ({ category: legs }))
-            setExercise(prevState => ({
-                ...prevState,
-                category: {
-                    title: 'legs',
-                    id: 9
-                }
-            }))
-        }
-        else if (value === 'shoulders') {
-            setCategory(prevState => ({ category: shoulders }))
-            setExercise(prevState => ({
-                ...prevState,
-                category: {
-                    title: 'shoulders',
-                    id: 13
-                }
-            }))
-        }
+        const title = event.target.value
+        setExercise({ ...exerciseInit, category: { title, id: title && categoryIds[title] } })
+        setLoadError('')
+        if (title) loadCategory(title).catch(() => setLoadError('Could not load exercises. Switch to another category and back to retry.'))
     }
     // updates state with exercise change event for weights category
     function handleExerciseChange(event) {
         const { value } = event.target
-        const exerciseObj = category.category.find(each => each.uuid === value)
+        const { name, description } = categoryExercises.find(each => each.uuid === value) || { name: '', description: '' }
         setExercise(prevState => ({
             ...prevState,
-            name: exerciseObj.name,
+            name,
             id: value,
-            desc: exerciseObj.description
+            desc: description
         }))
     }
     // updates state to add new rep obj for change of set #
@@ -170,8 +97,8 @@ export default function NewWorkoutForm(props) {
         }
         postNewExercise(newExercise)
         setSets([])
-        setCategory({ category: [] })
-        }
+        setExercise(exerciseInit)
+    }
 
     function addWorkout(event) {
         event.preventDefault()
@@ -182,7 +109,6 @@ export default function NewWorkoutForm(props) {
         setWorkoutInfo(workoutInit)
         setPostedExercises([])
         setSets([])
-        setCategory({ category: [] })
         setExercise(exerciseInit)
         setDisplayState({ showPostedExercises: false })
         setNewWorkoutExercises([])
@@ -227,6 +153,10 @@ export default function NewWorkoutForm(props) {
             showPostedExercises: !prevState.showPostedExercises
         }))
     }
+
+    const selected = exercise.category.title
+    const categoryExercises = catalog[selected] || []
+    const isLoading = selected && !catalog[selected] && !loadError
 
     const formSpan = 'relative z-0 w-3/12 mb-6 group '
     const formInput = 'block py-2.5 px-0 w-full text-sm bg-transparent border-0 border-b-2 border-gray-300 appearance-none text-white focus:outline-none focus:ring-0 focus:border-blue-600 peer'
@@ -336,11 +266,14 @@ export default function NewWorkoutForm(props) {
                             >
                             <select 
                                 className='select select-bordered border-sky-600 w-full' 
+                                value={selected}
                                 onChange={handleCategoryChange}
+                                required
                                 >
                                 <option value='' >choose category</option>
                                 <option value='abs' >Abs</option>
                                 <option value='arms' >Arms</option>
+                                <option value='back' >Back</option>
                                 <option value='calves' >Calves</option>
                                 <option value='chest' >Chest</option>
                                 <option value='legs' >Legs</option>
@@ -348,15 +281,18 @@ export default function NewWorkoutForm(props) {
                             </select>
                             <select 
                                 className='select select-bordered border-sky-600 w-full' 
+                                value={exercise.id}
                                 onChange={handleExerciseChange}
+                                required
                                 >
-                                <option>select an exercise</option>
-                                {category.category.map(each =>
-                                <option value={each.uuid}>
+                                <option value=''>{isLoading ? 'loading exercises' : 'select an exercise'}</option>
+                                {categoryExercises.map(each =>
+                                <option key={each.uuid} value={each.uuid}>
                                     {each.name}
                                 </option>
                                 )}
                             </select>
+                            {loadError && <p className='alert alert-error'>{loadError}</p>}
                             <label 
                                 className='underline underline-offset-4 tracking-widest'
                                 >
@@ -364,6 +300,7 @@ export default function NewWorkoutForm(props) {
                             </label>
                             <span className='flex flex-row w-10/12 justify-evenly items-center'>
                                 <button 
+                                    type='button'
                                     className='btn btn-xs btn-error' 
                                     value='minus' 
                                     onClick={handleSets}
@@ -372,6 +309,7 @@ export default function NewWorkoutForm(props) {
                                 </button>
                                 <p className='alert alert-info'>{sets.length}</p>
                                 <button 
+                                    type='button'
                                     className='btn btn-xs btn-success' 
                                     value='add' 
                                     onClick={handleSets}

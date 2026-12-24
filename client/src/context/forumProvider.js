@@ -1,15 +1,7 @@
 import React, { useState } from 'react'
-import axios from 'axios'
+import userAxios from '../api'
 
 export const ForumContext = React.createContext()
-
-const userAxios = axios.create()
-
-userAxios.interceptors.request.use(config => {
-    const token = localStorage.getItem('token')
-    config.headers.Authorization = `Bearer ${token}`
-    return config
-})
 
 export default function ForumProvider(props) {
     const initState = { 
@@ -51,7 +43,8 @@ export default function ForumProvider(props) {
                 ...prevState,
                 filter: prevState.allShared.filter(each => {
                     each.sharedObj = prevState.shared.find(sharedObj => sharedObj._id == each.sharedWorkout)
-                    return each
+                    // the workout may have been deleted
+                    return each.sharedObj
                 })
             }))
         } else if (value === 'liked') {
@@ -64,7 +57,7 @@ export default function ForumProvider(props) {
                     }
                     const sharedObj = prevState.shared.find(sharedObj => sharedObj._id == each.sharedWorkout)
                     each.sharedObj = sharedObj
-                    return each
+                    return sharedObj
                 })
             }))
         }
@@ -84,7 +77,10 @@ export default function ForumProvider(props) {
     // delete a question 
     const questionDelete = async(questionId) => {
         try {
-            const questionDeleted = await userAxios.delete(`/api/forum/${questionId}`).then(getAllForum())
+            const questionDeleted = await userAxios.delete(`/api/forum/${questionId}`).then(res => {
+                getAllForum()
+                getShared()
+            })
         }
         catch(err) {
             console.error(err)
@@ -143,30 +139,16 @@ export default function ForumProvider(props) {
         }
     }
     // remove workout from shared db, update shared flag
-    const unshareWorkout = async (workoutId, sharedId) => {
-        try {
-            userAxios.delete(`/api/workout/${workoutId}/${sharedId}`)
-                .then(res => {
-                    getWorkouts()
-                    getShared()
-                })
-        }
-        catch(err) {
-            console.error(err)
-        }
+    const unshareWorkout = async (workoutId) => {
+        await userAxios.delete(`/api/workout/${workoutId}/shared`)
+        getWorkouts()
+        getShared()
     }
     // add workout to shared db, update shared flag
     const shareWorkout = async (workoutId) => {
-        try {
-            userAxios.post('/api/workout/shared', {"sharedWorkout": workoutId})
-                .then(res => {
-                    getWorkouts()
-                    getShared()
-                })
-        }
-        catch(err) {
-            console.error(err)
-        }
+        await userAxios.post('/api/workout/shared', {"sharedWorkout": workoutId})
+        getWorkouts()
+        getShared()
     }
     // get all workouts from db for user
     const getWorkouts = async () => {
@@ -266,6 +248,7 @@ export default function ForumProvider(props) {
                         comments: res.data
                     }))
                 })
+            await Promise.all([forumInfo, forumComments])
             return forumObj
         }
         catch(err) {

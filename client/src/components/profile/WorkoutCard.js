@@ -1,36 +1,55 @@
-import React, { useContext, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import React, { useContext, useEffect, useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ForumContext } from '../../context/forumProvider'
 
 export default function WorkoutCard(props) {
-    const location = useLocation()
-    const {_id, date, duration, warmUp, exercises, shared: { isShared, sharedId }} = location.state
+    const { workoutId } = useParams()
+    const navigate = useNavigate()
     const { shareWorkout, unshareWorkout, getShared } = useContext(ForumContext)
+    // show the workout passed by the link, then replace it with the current one from the db
+    const [workout, setWorkout] = useState(useLocation().state)
+    const [errMsg, setErrMsg] = useState('')
 
-    const [workoutShared, setWorkoutShared] = useState(isShared)
+    const showError = err => setErrMsg(err.response?.data?.errMsg || 'Something went wrong. Please try again.')
 
-    function handleShareClick(event) {
-        event.preventDefault()
-        const { id } = event.target
-        shareWorkout(id)
-        props.getWorkoutsExercises()
-        setWorkoutShared(prevState => !prevState)
+    useEffect(() => {
+        let isMounted = true
+        props.getWorkout(workoutId)
+            .then(res => isMounted && setWorkout(res))
+            .catch(err => isMounted && showError(err))
+        return () => { isMounted = false }
+    }, [workoutId])
+
+    async function toggleShare() {
+        setErrMsg('')
+        try {
+            await (workout.shared.isShared ? unshareWorkout(workoutId) : shareWorkout(workoutId))
+            setWorkout(await props.getWorkout(workoutId))
+            props.getWorkoutsExercises()
+        }
+        catch(err) {
+            showError(err)
+        }
     }
-    function handleUnshareClick(event) {
-        event.preventDefault()
-        const { id, value } = event.target
-        unshareWorkout(id, value)
-        props.getWorkoutsExercises()
-        setWorkoutShared(prevState => !prevState)
+    async function deleteButton() {
+        setErrMsg('')
+        try {
+            await props.deleteWorkout(workoutId)
+            getShared()
+            navigate('/profile/workouts')
+        }
+        catch(err) {
+            showError(err)
+        }
     }
-    function deleteButton() {
-        props.props(_id)
-        getShared()
-        location.pathname='/profile/workouts'
-    }
+
+    if (!workout) return <p>{errMsg || 'loading'}</p>
+
+    const { _id, date, duration, warmUp, exercises, shared: { isShared } } = workout
 
     return (
         <>  
+            {errMsg && <p className='alert alert-error'>{errMsg}</p>}
             <div key={_id} className='flex flex-row w-full justify-between items-center'>
                 <h1 className='text-xl'>{date}</h1>
                 <p>{duration} minutes</p>
@@ -43,7 +62,7 @@ export default function WorkoutCard(props) {
                 </button>
             </div>
             <div className='w-full flex flex-col items-center'>
-            {exercises.map(each => 
+            {exercises.filter(Boolean).map(each => 
                 <div className='collapse w-full mb-2' key={each._id}>
                     <input type='checkbox'></input>
                     <span className='collapse-title flex flex-row w-full justify-between'>
@@ -74,19 +93,16 @@ export default function WorkoutCard(props) {
                     <hr></hr>
                 </div>
                 )}
-                { !workoutShared ? 
+                { !isShared ? 
                     <button 
-                        onClick={handleShareClick} 
-                        id={_id} 
+                        onClick={toggleShare} 
                         className='btn btn-sm text-green-400 border-green-900'
                         >
                             Share Workout
                     </button> 
                 : 
                     <button 
-                        onClick={handleUnshareClick} 
-                        id={_id}
-                        value={sharedId[0]}
+                        onClick={toggleShare} 
                         className='btn btn-sm text-red-400 border-red-900'
                         >
                             Make Workout Private

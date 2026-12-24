@@ -42,6 +42,8 @@ export default function AuthForm(props){
           name="password" 
           onChange={handleChange} 
           placeholder=' '
+          minLength={btnText === 'Login' ? undefined : 8}
+          autoComplete={btnText === 'Login' ? 'current-password' : 'new-password'}
           required/>
         <label className={formLabel}>
           Password

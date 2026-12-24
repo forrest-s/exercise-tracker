@@ -1,29 +1,25 @@
 import React, { useState } from 'react'
 import axios from 'axios'
+import userAxios from '../api'
 
 export const ExerciseContext = React.createContext()
 
-const userAxios = axios.create()
-
-userAxios.interceptors.request.use(config => {
-    const token = localStorage.getItem('token')
-    config.headers.Authorization = `Bearer ${token}`
-    return config
-})
+// exercise categories and their ids in the wger api
+export const categoryIds = {
+    abs: 10,
+    arms: 8,
+    back: 12,
+    calves: 14,
+    chest: 11,
+    legs: 9,
+    shoulders: 13
+}
+const ENGLISH = 2
 
 export default function ExerciseProvider(props){
-    const initExercises = {
-        userExercises: [],
-        abs: [],
-        arms: [],
-        back: [],
-        calves: [],
-        chest: [],
-        legs: [],
-        shoulders: []
-    }
-
-    const [allExercises, setAllExercises] = useState(initExercises)
+    const [userExercises, setUserExercises] = useState([])
+    // exercises from wger by category, loaded when a category is first picked
+    const [catalog, setCatalog] = useState({})
     const [newWorkoutExercises, setNewWorkoutExercises] = useState([])
     // add new exercise to db
     function postNewExercise(exerciseObj) {
@@ -37,81 +33,36 @@ export default function ExerciseProvider(props){
     // get all exercises posted by user
     function getAllExercises() {
         userAxios.get('/api/exercise')
-            .then(res => {
-                setAllExercises(prevState => ({
-                    ...prevState,
-                    userExercises: res.data
-                }))
-            })
+            .then(res => setUserExercises(res.data))
             .catch(err => console.log(err))
     }
-    // get all exercises from api
-    const getAllCategories = async () => {
-        try {
-            await axios.get('https://wger.de/api/v2/exercise/?category=8&limit=76')
-                .then(res => {
-                    setAllExercises(prevState => ({
-                        ...prevState,
-                        abs: res.data.results
-                    }))
-                })
-            await axios.get('https://wger.de/api/v2/exercise/?category=8&limit=76')
-                .then(res => {
-                    setAllExercises(prevState => ({
-                        ...prevState,
-                        arms: res.data.results
-                    }))
-                })
-            await axios.get('https://wger.de/api/v2/exercise/?category=12&limit=72')
-                .then(res => {
-                    setAllExercises(prevState => ({
-                        ...prevState,
-                        back: res.data.results
-                    }))
-                })
-            await axios.get('https://wger.de/api/v2/exercise/?category=14')
-                .then(res => {
-                    setAllExercises(prevState => ({
-                        ...prevState,
-                        calves: res.data.results
-                    }))
-                })
-            await axios.get('https://wger.de/api/v2/exercise/?category=11&limit=58')
-                .then(res => {
-                    setAllExercises(prevState => ({
-                        ...prevState,
-                        chest: res.data.results
-                    }))
-                })
-            await axios.get('https://wger.de/api/v2/exercise/?category=9&limit=86')
-                .then(res => {
-                    setAllExercises(prevState => ({
-                        ...prevState,
-                        legs: res.data.results
-                    }))
-                })
-            await axios.get('https://wger.de/api/v2/exercise/?category=13&limit=61')
-                .then(res => {
-                    setAllExercises(prevState => ({
-                        ...prevState,
-                        shoulders: res.data.results
-                    }))
-                })
+    // get the exercises for a category from the wger api
+    const loadCategory = async (title) => {
+        if (catalog[title]) return
+        const exercises = []
+        let url = `https://wger.de/api/v2/exerciseinfo/?category=${categoryIds[title]}&limit=300`
+        while (url) {
+            const { data } = await axios.get(url)
+            data.results.forEach(each => {
+                const english = each.translations.find(translation => translation.language === ENGLISH)
+                if (english) exercises.push({ uuid: each.uuid, name: english.name, description: english.description })
+            })
+            url = data.next
         }
-        catch (err) {
-            console.error(err)
-        }   
+        exercises.sort((a, b) => a.name.localeCompare(b.name))
+        setCatalog(prevState => ({ ...prevState, [title]: exercises }))
     }
 
     return (
         <ExerciseContext.Provider
           value={{
-              ...allExercises,
+              userExercises,
+              catalog,
+              loadCategory,
               postNewExercise,
               getAllExercises,
               setNewWorkoutExercises,
-              newWorkoutExercises,
-              getAllCategories
+              newWorkoutExercises
         }}>
             { props.children }
         </ExerciseContext.Provider>
