@@ -24,3 +24,4 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run lint --prefix client
+      - run: npm test --prefix client

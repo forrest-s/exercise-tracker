@@ -4,7 +4,17 @@ import { BrowserRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from './App'
 import UserProvider from './context/UserProvider'
+import '@fontsource/barlow/latin-400.css'
+import '@fontsource/barlow/latin-500.css'
+import '@fontsource/barlow/latin-600.css'
+import '@fontsource/barlow-condensed/latin-600.css'
+import '@fontsource/barlow-condensed/latin-700.css'
+import '@fontsource/kalam/latin-400.css'
+import '@fontsource/kalam/latin-700.css'
 import './index.css'
+import { watchTheme } from './theme'
+
+watchTheme()
 
 const queryClient = new QueryClient({
   defaultOptions: {

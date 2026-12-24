@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import userAxios from './api'
+import { kindOf } from './lifts'
 
 const get = url => userAxios.get(url).then(res => res.data)
 
@@ -29,6 +30,14 @@ export const useQuestionComments = id =>
 // exercise categories and their ids in the wger api
 export const categoryIds = { abs: 10, arms: 8, back: 12, calves: 14, chest: 11, legs: 9, shoulders: 13 }
 const ENGLISH = 2
+// the wger ids of the equipment the app has a picture for
+const kindsByEquipment = [[10, 'kettlebell'], [3, 'dumbbell'], [1, 'barbell'], [12, 'machine']]
+
+function catalogKind(name, equipment) {
+  const found = kindsByEquipment.find(([id]) => equipment.some(each => each.id === id))
+  // a quarter of the exercises don't say what they use, so those are matched by name
+  return found?.[1] ?? kindOf({ name, equipment: equipment.length ? 'bodyweight' : undefined, sets: [] })
+}
 
 async function getCatalog(category) {
   const exercises = []
@@ -37,7 +46,9 @@ async function getCatalog(category) {
     const { data } = await axios.get(url)
     data.results.forEach(each => {
       const english = each.translations.find(translation => translation.language === ENGLISH)
-      if (english) exercises.push({ uuid: each.uuid, name: english.name, description: english.description })
+      if (english) {
+        exercises.push({ id: each.uuid, name: english.name, equipment: catalogKind(english.name, each.equipment) })
+      }
     })
     url = data.next
   }
@@ -63,10 +74,8 @@ function useChange(mutationFn, names) {
   })
 }
 
-export const useAddExercise = () =>
-  useChange(exercise => userAxios.post('/api/exercise', exercise), ['exercises'])
 export const useAddWorkout = () =>
-  useChange(workout => userAxios.post('/api/workout', workout), ['workouts'])
+  useChange(workout => userAxios.post('/api/workout', workout), ['workouts', 'exercises'])
 export const useDeleteWorkout = () =>
   useChange(id => userAxios.delete(`/api/workout/${id}`), ['workouts', 'shared'])
 export const useSetShared = () =>

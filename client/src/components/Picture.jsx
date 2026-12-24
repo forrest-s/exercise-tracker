@@ -1,0 +1,178 @@
+import { platesPerSide } from '../lifts'
+
+const STEEL = 'var(--color-steel)'
+const plateLooks = {
+  45: ['#3f8cff', 1],
+  35: ['#ffc93c', .84],
+  25: ['#3dbe7b', .7],
+  10: ['#f4f6fa', .52],
+  5: ['#ff7a6e', .42],
+  2.5: ['var(--color-steel)', .34]
+}
+
+function Svg({ width, height, className, label, children }) {
+  return (
+    <svg className={className} viewBox={`0 0 ${width} ${height}`} role='img' aria-label={label} fill='none' strokeLinecap='round' strokeLinejoin='round'>
+      {children}
+    </svg>
+  )
+}
+
+// plates from x outwards. direction is 1 to the right, -1 to the left
+function Plates({ plates, x, direction, height, width, gap }) {
+  const widths = plates.map(plate => plate >= 25 ? width : width * .7)
+  return plates.map((plate, index) => {
+    const [color, size] = plateLooks[plate]
+    const offset = widths.slice(0, index).reduce((sum, each) => sum + each + gap, 0)
+    return (
+      <rect
+        key={index}
+        x={direction > 0 ? x + offset : x - offset - widths[index]}
+        y={height * (1 - size) / 2 + 1}
+        width={widths[index]}
+        height={height * size - 2}
+        rx={width / 5}
+        fill={color}
+        stroke={plate === 10 || plate === 35 ? 'var(--color-outline)' : 'none'}
+        strokeWidth='1.5'
+      />
+    )
+  })
+}
+
+function Barbell({ weight, small, ...props }) {
+  const { plates } = platesPerSide(weight)
+  const label = `Barbell, ${weight} pounds`
+  if (small) {
+    const width = 16 + Math.max(1, plates.length) * 11
+    return (
+      <Svg {...props} width={width} height={36} label={label}>
+        <path d={`M1 18H${width - 1}`} stroke={STEEL} strokeWidth='4' />
+        <Plates plates={plates} x={8} direction={1} height={36} width={9} gap={2} />
+      </Svg>
+    )
+  }
+  // heavy lifts get thinner plates so they still fit on the bar
+  const plateWidth = Math.min(21, 105 / Math.max(1, plates.length) - 3)
+  return (
+    <Svg {...props} width={350} height={132} label={label}>
+      <path d='M4 66H346' stroke={STEEL} strokeWidth='8' />
+      <Plates plates={plates} x={112} direction={-1} height={132} width={plateWidth} gap={3} />
+      <Plates plates={plates} x={238} direction={1} height={132} width={plateWidth} gap={3} />
+    </Svg>
+  )
+}
+
+function Dumbbell({ weight, small, ...props }) {
+  // heavier dumbbells have bigger heads
+  const size = .55 + Math.min(weight, 100) / 100 * .45
+  const height = small ? 36 : 132
+  const width = small ? 56 : 300
+  const head = small ? 9 : 44
+  const middle = height / 2
+  const big = height * size - 2
+  const little = big * .72
+  const inner = small ? 11 : 62
+  return (
+    <Svg {...props} width={width} height={height} label={`Dumbbell, ${weight} pounds`}>
+      <path d={`M4 ${middle}H${width - 4}`} stroke={STEEL} strokeWidth={small ? 4 : 12} />
+      {[inner, width - inner - head].map((x, side) => (
+        <g key={x} fill='#3f8cff'>
+          <rect x={x} y={middle - big / 2} width={head} height={big} rx={small ? 2 : 6} />
+          <rect
+            x={side ? x + head + 2 : x - head * .4 - 2}
+            y={middle - little / 2}
+            width={head * .4}
+            height={little}
+            rx={small ? 1.5 : 5}
+          />
+          {!small && <PlateNumber x={x + head / 2} y={middle}>{weight}</PlateNumber>}
+        </g>
+      ))}
+    </Svg>
+  )
+}
+
+function PlateNumber({ x, y, size = 24, children }) {
+  return (
+    <text x={x} y={y} fill='#10203f' fontFamily='var(--font-display)' fontWeight='700' fontSize={String(children).length > 3 ? size * .75 : size} textAnchor='middle' dominantBaseline='central'>
+      {children}
+    </text>
+  )
+}
+
+function Kettlebell({ weight, small, ...props }) {
+  return (
+    <Svg {...props} width={120} height={132} label={`Kettlebell, ${weight} pounds`}>
+      <path d='M36 62C22 12 40 10 60 10S98 12 84 62' stroke={STEEL} strokeWidth='13' />
+      <path d='M34 124C4 100 16 48 60 48S116 100 86 124Z' fill='#3dbe7b' />
+      {!small && <PlateNumber x={60} y={90} size={34}>{weight}</PlateNumber>}
+    </Svg>
+  )
+}
+
+const SLABS = 10
+const SLAB_WEIGHT = 20
+
+// a weight stack, filled up to the pin
+function Machine({ weight, small, ...props }) {
+  const lifted = Math.min(SLABS, Math.max(1, Math.round(weight / SLAB_WEIGHT)))
+  return (
+    <Svg {...props} width={small ? 90 : 190} height={132} label={`Machine, ${weight} pounds`}>
+      <path d='M45 2V12' stroke={STEEL} strokeWidth='6' />
+      {Array.from({ length: SLABS }, (_, index) => (
+        <rect key={index} x='6' y={12 + index * 12} width='78' height='10' rx='2' fill={index < lifted ? '#ffc93c' : 'var(--color-slab)'} stroke={index < lifted ? 'var(--color-outline)' : 'none'} />
+      ))}
+      {!small && (
+        <>
+          <path d={`M84 ${lifted * 12 + 5}H104`} stroke='#ff7a6e' strokeWidth='6' />
+          <text x='114' y={Math.min(112, lifted * 12 + 5)} fill='var(--color-pencil)' fontFamily='var(--font-display)' fontWeight='700' fontSize='34' dominantBaseline='central'>{weight}</text>
+        </>
+      )}
+    </Svg>
+  )
+}
+
+const TALLY_ROW = 25
+const lean = [0, 1.6, -1, 1.3]
+
+// one stroke per rep, in groups of five
+export function Tally({ reps, small, ...props }) {
+  const most = small ? 15 : 100
+  const count = Math.min(Math.max(0, Math.round(reps)), most)
+  const groups = Math.ceil(count / 5)
+  const perRow = TALLY_ROW / 5
+  const groupWidth = 42
+  const rows = Math.max(1, Math.ceil(groups / perRow))
+  const extra = reps > most ? 34 : 0
+  const lastGroup = count % 5 || 5
+  const lastWidth = lastGroup === 5 ? 34 : lastGroup * 8 + 2
+  const width = count === 0 ? 12 : rows > 1 ? perRow * groupWidth : (groups - 1) * groupWidth + lastWidth + 6 + extra
+  return (
+    <Svg {...props} width={width} height={rows * 36} label={`${reps} reps`}>
+      <g stroke='var(--color-ink)' strokeWidth='2.8'>
+        {Array.from({ length: count }, (_, rep) => {
+          const group = Math.floor(rep / 5)
+          const x = group % perRow * groupWidth + 6
+          const y = Math.floor(group / perRow) * 36
+          const stroke = rep % 5
+          return stroke === 4
+            ? <path key={rep} d={`M${x - 3} ${y + 27}L${x + 28} ${y + 9}`} />
+            : <path key={rep} d={`M${x + stroke * 8 + lean[stroke]} ${y + 3}L${x + stroke * 8 - lean[stroke] / 2} ${y + 33}`} />
+        })}
+      </g>
+      {extra > 0 && <text x={groups * groupWidth} y='19' fill='var(--color-ink)' fontFamily='var(--font-hand)' fontSize='18' dominantBaseline='central'>+{reps - count}</text>}
+    </Svg>
+  )
+}
+
+const pictures = { barbell: Barbell, dumbbell: Dumbbell, kettlebell: Kettlebell, machine: Machine }
+
+// draws what was lifted. small ones go beside a workout in a list
+export default function Picture({ kind, weight, reps, small }) {
+  const Drawing = weight > 0 && pictures[kind]
+  const className = small ? 'h-9 w-auto max-w-28 shrink-0' : 'h-33 w-full max-w-sm mx-auto'
+  return Drawing
+    ? <Drawing weight={weight} small={small} className={className} />
+    : <Tally reps={reps} small={small} className={small ? className : 'h-26 my-3.5 w-full max-w-sm mx-auto'} />
+}

@@ -152,6 +152,25 @@ test('workout lists include their exercises, and skip share records without a wo
   assert.ok(!shared.some(each => each._id === String(orphan._id)))
 })
 
+test('a workout can be saved together with new exercises', async () => {
+  const { exerciseId } = await newWorkout(ann)
+  const pullUps = { name: 'Pull-ups', equipment: 'bodyweight', sets: [{ setNum: 1, reps: 8, weight: 0 }] }
+  const press = { name: 'Bench press', equipment: 'barbell', sets: [{ setNum: 1, reps: 5, weight: 155 }] }
+  const body = { title: 'Mixed', date: '2026-01-03', duration: 40, exercises: [pullUps, exerciseId, press] }
+  const saved = await call('POST', '/api/workout', { ...ann, body })
+  assert.equal(saved.status, 200)
+  const { exercises } = (await call('GET', `/api/workout/${saved.body._id}`, ann)).body
+  assert.deepEqual(exercises.map(each => each.name), ['Pull-ups', 'Squat', 'Bench press'])
+  assert.equal(exercises[2].equipment, 'barbell')
+  assert.equal(exercises[2].user, ann.id)
+
+  const count = async () => (await call('GET', '/api/exercise', ann)).body.length
+  const before = await count()
+  const bad = { ...body, exercises: [pullUps, { ...press, equipment: 'spaceship' }] }
+  assert.equal((await call('POST', '/api/workout', { ...ann, body: bad })).status, 400)
+  assert.equal(await count(), before)
+})
+
 test('model references all point at a registered model', () => {
   for (const file of require('node:fs').readdirSync(`${__dirname}/../models`)) require(`../models/${file}`)
   for (const model of Object.values(mongoose.models)) {

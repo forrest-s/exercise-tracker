@@ -1,29 +1,59 @@
 @import "tailwindcss";
 
-@plugin "daisyui" {
-  themes: dark --default;
-}
+@theme {
+  --font-sans: "Barlow", sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", sans-serif;
+  --font-hand: "Kalam", cursive;
 
-/* the app is designed for a dark background, so this is the only theme */
-@plugin "daisyui/theme" {
-  name: "dark";
-  default: true;
-  color-scheme: dark;
-  --color-base-100: hsl(219 14.1% 27.8%);
-  --color-base-200: hsl(222 13.4% 19%);
-  --color-base-300: hsl(223 13.7% 10%);
-  --color-base-content: hsl(228 14.3% 93.1%);
-  --color-neutral: hsl(222 13.4% 19%);
-  --color-neutral-content: white;
-  --color-info: hsl(202 100% 70%);
-  --color-success: hsl(89 61.6% 52%);
-  --color-error: hsl(0 100% 71.8%);
+  /* each color is light-dark(pen on paper, chalk on a board) */
+  --color-bar: light-dark(#c3cfdc, #1f2632);
+  --color-desk: light-dark(#d5dee8, #252d3a);
+  --color-tab: light-dark(#bdcad8, #3a4557);
+  --color-paper: light-dark(#eff3f8, #384355);
+  --color-field: light-dark(#fcfdfe, #2b3442);
+  --color-edge: light-dark(#1d3fa6, #8e9baf);
+  --color-rule: light-dark(#a9b8c8, #5a677c);
+
+  /* printed text, handwriting, and what you can press */
+  --color-pencil: light-dark(#17212b, #f4f6fa);
+  --color-pencil-dim: light-dark(#435160, #bac4d3);
+  --color-ink: light-dark(#1d3fa6, #f4f6fa);
+  --color-ink-pale: light-dark(#d0dcee, #465266);
+  --color-action: light-dark(#1d3fa6, #ffc93c);
+  --color-on-action: light-dark(#ffffff, #20242c);
+  --color-correction: light-dark(#ad1f26, #ff9d93);
+  --color-on-correction: light-dark(#ffffff, #20242c);
+  --color-brass: #ffc93c;
+  --color-on-brass: #20242c;
+
+  /* the pictures. pale plates need an outline on a light background */
+  --color-steel: light-dark(#6d7c90, #8e9baf);
+  --color-slab: light-dark(#a9b8c8, #5a677c);
+  --color-outline: light-dark(#252c38, transparent);
 }
 
 @layer base {
-  h1 { @apply text-3xl; }
-  h2 { @apply text-2xl; }
-  h3 { @apply text-xl; }
-
-  body { font-family: sans-serif; }
+  /* follows the device unless the user picked a theme */
+  :root { color-scheme: light dark; }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  body { @apply bg-desk text-pencil font-sans leading-snug; }
+  h1 { @apply font-display font-bold text-4xl leading-none; }
+  h2 { @apply font-display font-semibold text-2xl leading-tight; }
+  button, summary, select { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .55; }
+  :focus-visible { outline: 3px solid var(--color-action); outline-offset: 2px; }
 }
+
+@utility button {
+  @apply inline-flex items-center justify-center gap-2 min-h-12 px-5 rounded-lg font-semibold text-lg;
+}
+@utility button-brass { @apply bg-brass text-on-brass; }
+@utility button-action { @apply bg-action text-on-action; }
+/* a button that looks like a link, still big enough to tap */
+@utility button-plain { @apply inline-flex items-center gap-1.5 min-h-11 font-semibold; }
+@utility field {
+  @apply w-full min-h-12 px-3 rounded-lg border-2 border-edge bg-field text-pencil;
+}
+@utility written { @apply font-hand text-ink; }
+@utility ruled { @apply border-b border-rule; }

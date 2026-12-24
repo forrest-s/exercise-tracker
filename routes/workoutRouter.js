@@ -64,10 +64,25 @@ workoutRouter.delete('/:workoutId/shared', async (req, res) => {
 workoutRouter.post('/', async (req, res) => {
   const body = parse(workoutBody, req.body)
   // sharing a workout shows its exercises, so they have to belong to the user
-  const owned = await Exercise.distinct('_id', { _id: { $in: body.exercises }, user: req.auth._id })
-  if (owned.length !== new Set(body.exercises).size) throw httpError(400, 'Unknown exercise in workout')
-  const workout = await Workout.create({ ...body, user: req.auth._id, username: req.auth.username })
-  return res.status(200).send(workout)
+  const ids = body.exercises.filter(each => typeof each === 'string')
+  const owned = await Exercise.distinct('_id', { _id: { $in: ids }, user: req.auth._id })
+  if (owned.length !== new Set(ids).size) throw httpError(400, 'Unknown exercise in workout')
+
+  const added = body.exercises
+    .filter(each => typeof each !== 'string')
+    .map(each => new Exercise({ ...each, user: req.auth._id }))
+  const unsaved = added.values()
+  const exercises = body.exercises.map(each => typeof each === 'string' ? each : unsaved.next().value._id)
+  await Exercise.insertMany(added)
+  try {
+    const workout = await Workout.create({ ...body, exercises, user: req.auth._id, username: req.auth.username })
+    return res.status(200).send(workout)
+  }
+  catch (err) {
+    // don't leave exercises behind that belong to no workout
+    await Exercise.deleteMany({ _id: { $in: added } })
+    throw err
+  }
 })
 // delete a workout, and its shared record if it has one
 workoutRouter.delete('/:workoutId', async (req, res) => {

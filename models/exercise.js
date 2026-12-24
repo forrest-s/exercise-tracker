@@ -9,6 +9,11 @@ const exerciseSchema = new Schema({
     },
     id: String,
     desc: String,
+    // decides which picture the app draws. Older exercises don't have it
+    equipment: {
+        type: String,
+        enum: ['barbell', 'dumbbell', 'kettlebell', 'machine', 'bodyweight']
+    },
     sets: [{
         reps: Number,
         setNum: Number,

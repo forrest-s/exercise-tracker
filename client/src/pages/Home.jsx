@@ -1,0 +1,87 @@
+import { Link } from 'react-router'
+import Picture from '../components/Picture'
+import Screen from '../components/Screen'
+import ThemeSelect from '../components/ThemeSelect'
+import WorkoutEntry from '../components/WorkoutEntry'
+import { QueryStatus } from '../components/QueryStatus'
+import { useUser } from '../context/UserContext'
+import { toDay, weekday, weekStart, shortDay } from '../dates'
+import { readDraft } from '../draft'
+import { describeSet, improvement, newestFirst, topSet } from '../lifts'
+import { useWorkouts } from '../queries'
+
+const SHOWN = 5
+
+// the workout to show at the top: the heaviest this week, or else the latest one
+function pickHighlight(thisWeek, past) {
+  const rated = (thisWeek.length ? thisWeek : past.slice(0, 1))
+    .map(workout => ({ workout, top: topSet(workout) }))
+    .filter(each => each.top)
+  return rated.toSorted((a, b) => b.top.weight - a.top.weight)[0]
+}
+
+function caption({ workout, top }, workouts, isThisWeek) {
+  const better = improvement(workout, workouts)
+  if (better) return `A new best, ${better} lb more than before.`
+  if (!isThisWeek) return `From your last workout, ${shortDay(workout.date)}.`
+  return top.weight ? 'Your heaviest lift this week.' : 'Your best set this week.'
+}
+
+export default function Home() {
+  const { user, logout } = useUser()
+  const query = useWorkouts()
+  const today = toDay(new Date())
+  const isLogging = readDraft(user._id)?.exercises.length > 0
+
+  const past = newestFirst(query.data ?? []).filter(each => each.date <= today)
+  const thisWeek = past.filter(each => each.date >= weekStart(today))
+  const highlight = pickHighlight(thisWeek, past)
+
+  return (
+    <Screen
+      top={
+        <>
+          <div className='flex items-center gap-4 text-pencil-dim'>
+            <span className='mr-auto wrap-anywhere'>{user.username}</span>
+            <ThemeSelect />
+            <button className='button-plain shrink-0 md:hidden' onClick={logout}>Log out</button>
+          </div>
+          {highlight ? (
+            <>
+              <div className='flex justify-between items-end gap-4'>
+                <h1 className='wrap-anywhere'>{describeSet(highlight.top)}</h1>
+                <p className='text-right text-pencil-dim shrink-0'>
+                  {highlight.top.weight > 0 && <>{highlight.top.reps} {highlight.top.reps === 1 ? 'rep' : 'reps'}<br /></>}
+                  {thisWeek.length > 0 && weekday(highlight.workout.date)}
+                </p>
+              </div>
+              <Picture {...highlight.top} />
+              <p className='text-pencil-dim'>{caption(highlight, past, thisWeek.length > 0)}</p>
+            </>
+          ) : (
+            <>
+              <h1>{past.length ? 'Ready when you are' : 'Your first page is blank'}</h1>
+              <Picture kind='barbell' weight={45} />
+            </>
+          )}
+          <Link to='/log' className='button button-brass md:self-start'>{isLogging ? 'Continue your workout' : 'Start a workout'}</Link>
+        </>
+      }
+    >
+      <div className='flex justify-between items-baseline gap-4'>
+        <h2>Latest workouts</h2>
+        {query.data && <span className='text-pencil-dim'>{thisWeek.length} this week</span>}
+      </div>
+      {!query.data && <QueryStatus query={query} />}
+      {query.data && !past.length && <p>Workouts you finish are written down here.</p>}
+      {past.length > 0 && (
+        <>
+          <ul className='border-t-2 border-pencil'>
+            {past.slice(0, SHOWN).map(each => <WorkoutEntry key={each._id} workout={each} />)}
+          </ul>
+          <Link to='/workouts' className='button-plain text-action self-start'>See all workouts</Link>
+        </>
+      )}
+    </Screen>
+  )
+}

@@ -3,11 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#2a2e37" />
-    <meta name="description" content="Track and share your workouts, and ask questions in the forum" />
+    <meta name="theme-color" content="#252d3a" />
+    <meta name="description" content="Track and share your workouts, and ask the community questions" />
     <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/logo512.png" />
     <link rel="manifest" href="/manifest.json" />
+    <script>
+      // before the first paint, so the page doesn't flash in the wrong theme
+      const theme = localStorage.getItem('theme')
+      if (theme) document.documentElement.dataset.theme = theme
+    </script>
     <title>Exercise Tracker</title>
   </head>
   <body>
