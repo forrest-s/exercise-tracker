@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PlusIcon } from '@heroicons/react/24/outline'
+import ConfirmButton from '../../components/ConfirmButton'
 import Picture, { Tally } from '../../components/Picture'
 import Screen from '../../components/Screen'
 import CardioTable from './CardioTable'
@@ -27,7 +28,7 @@ function loadText(kind, weight) {
   return `Each side: ${[...plates, ...(rest ? [`${rest} lb`] : [])].join(' + ')}`
 }
 
-export default function LogExercise({ draft, update, exercise, history, workouts, onFinish }) {
+export default function LogExercise({ isSaved, draft, update, exercise, history, workouts, onFinish }) {
   const isCardio = exercise.equipment === 'cardio'
   const last = lastTime(history, exercise)
   const [set, setSet] = useState(() => asText(nextSet(exercise, last)))
@@ -110,7 +111,7 @@ export default function LogExercise({ draft, update, exercise, history, workouts
                   .map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
               </select>
             </label>
-            <button className='button-plain text-action' onClick={onFinish}>Finish</button>
+            <button className='button-plain text-action' onClick={onFinish}>{isSaved ? 'Done' : 'Finish'}</button>
           </div>
           <div className='flex flex-wrap justify-between items-baseline gap-x-4 gap-y-1'>
             <h1 className='wrap-anywhere'>{exercise.name}</h1>
@@ -165,7 +166,7 @@ export default function LogExercise({ draft, update, exercise, history, workouts
         <div className='flex justify-between items-center min-h-8'>
           <span className='font-semibold'>{editing === null ? `Set ${exercise.sets.length + 1}` : `Change set ${editing + 1}`}</span>
           {editing === null
-            ? draft.lastSetAt && <RestClock key={draft.lastSetAt} since={draft.lastSetAt} />
+            ? !isSaved && draft.lastSetAt && <RestClock key={draft.lastSetAt} since={draft.lastSetAt} />
             : <button type='button' className='button-plain text-correction' onClick={eraseSet}>Erase it</button>}
         </div>
         <div className='flex flex-wrap gap-2.5'>
@@ -197,11 +198,11 @@ export default function LogExercise({ draft, update, exercise, history, workouts
       )}
 
       <section className='mt-2 flex flex-col gap-2'>
-        <h2>Today</h2>
+        <h2>{isSaved ? 'This workout' : 'Today'}</h2>
         <div className='flex flex-wrap gap-2'>
           {draft.exercises.map((each, index) => (
             <button
-              key={each.name}
+              key={index}
               className={`min-h-11 px-3.5 rounded-lg text-left ${each === exercise ? 'bg-pencil text-paper font-semibold' : 'bg-ink-pale text-ink'}`}
               aria-pressed={each === exercise}
               onClick={() => update({ current: index })}
@@ -214,7 +215,13 @@ export default function LogExercise({ draft, update, exercise, history, workouts
             Add exercise
           </button>
         </div>
-        {!exercise.sets.length && <button className='button-plain text-correction self-start' onClick={removeExercise}>Remove {exercise.name}</button>}
+        {exercise.sets.length
+          ? (
+            <ConfirmButton label={`Remove ${exercise.name}`} title='Remove this exercise?' action='Remove' className='button-plain text-correction self-start text-left' onConfirm={removeExercise}>
+              {exercise.name} and its sets will be taken out of this workout.
+            </ConfirmButton>
+          )
+          : <button className='button-plain text-correction self-start text-left' onClick={removeExercise}>Remove {exercise.name}</button>}
       </section>
     </Screen>
   )

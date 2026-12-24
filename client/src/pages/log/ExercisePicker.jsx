@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Screen from '../../components/Screen'
 import { QueryStatus } from '../../components/QueryStatus'
+import { draftExercise } from '../../draft'
 import { kindOf, kinds, shortSet } from '../../lifts'
 import { categoryIds, useCatalog } from '../../queries'
 
@@ -65,7 +66,7 @@ export default function ExercisePicker({ history, historyQuery, onPick, onBack }
               key={each._id}
               name={each.name}
               detail={each.sets.length ? `Last time: ${each.sets.map(shortSet).join(', ')}` : kindNames[kindOf(each)]}
-              onPick={() => onPick({ name: each.name, id: each.id, category: each.category?.id ? each.category : undefined, equipment: kindOf(each) })}
+              onPick={() => onPick(draftExercise(each))}
             />
           ))}
         </ul>

@@ -1,12 +1,13 @@
 import { Link } from 'react-router'
 import Picture from '../components/Picture'
+import RepeatButton from '../components/RepeatButton'
 import Screen from '../components/Screen'
 import ThemeSelect from '../components/ThemeSelect'
 import WorkoutEntry from '../components/WorkoutEntry'
 import { QueryStatus } from '../components/QueryStatus'
 import { useUser } from '../context/UserContext'
 import { toDay, weekday, weekStart, shortDay } from '../dates'
-import { readDraft } from '../draft'
+import { logPlace, readDraft } from '../draft'
 import { compareSets, describeSet, improvement, newestFirst, topSet } from '../lifts'
 import { useWorkouts } from '../queries'
 
@@ -32,10 +33,11 @@ export default function Home() {
   const { user, logout } = useUser()
   const query = useWorkouts()
   const today = toDay(new Date())
-  const isLogging = readDraft(user._id)?.exercises.length > 0
+  const isLogging = readDraft(logPlace(user._id))?.exercises.length > 0
 
   const past = newestFirst(query.data ?? []).filter(each => each.date <= today)
   const thisWeek = past.filter(each => each.date >= weekStart(today))
+  const latest = past.find(each => each.exercises.length)
   const highlight = pickHighlight(thisWeek, past)
 
   return (
@@ -65,7 +67,12 @@ export default function Home() {
               <Picture kind='barbell' weight={45} />
             </>
           )}
-          <Link to='/log' className='button button-brass md:self-start'>{isLogging ? 'Continue your workout' : 'Start a workout'}</Link>
+          <div className='flex flex-col md:flex-row md:items-center gap-x-6 gap-y-1'>
+            <Link to='/log' className='button button-brass'>{isLogging ? 'Continue your workout' : 'Start a workout'}</Link>
+            {!isLogging && latest && (
+              <RepeatButton workout={latest} userId={user._id} label={`Repeat ${latest.title}`} className='button-plain text-action justify-center wrap-anywhere' />
+            )}
+          </div>
         </>
       }
     >

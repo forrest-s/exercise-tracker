@@ -1,11 +1,13 @@
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import ConfirmButton from '../components/ConfirmButton'
 import Picture from '../components/Picture'
+import RepeatButton from '../components/RepeatButton'
 import Screen from '../components/Screen'
 import SetList from '../components/SetList'
 import { ErrorMessage, QueryStatus } from '../components/QueryStatus'
 import { useUser } from '../context/UserContext'
 import { longDay } from '../dates'
+import { editPlace, readDraft } from '../draft'
 import { describeSet, topSet } from '../lifts'
 import { useDeleteWorkout, useSetShared, useWorkout } from '../queries'
 
@@ -52,8 +54,10 @@ export default function Workout() {
         </section>
       ))}
       {isMine && (
-        <div className='flex flex-wrap justify-between items-center gap-3 mt-2'>
-          <button className='button button-action' disabled={setShared.isPending} onClick={() => setShared.mutate({ id: workoutId, isShared: !isShared })}>
+        <div className='flex flex-wrap items-center gap-x-6 gap-y-3 mt-2'>
+          {exercises.length > 0 && <RepeatButton workout={query.data} userId={user._id} label='Repeat workout' className='button button-action' />}
+          <Link to='edit' className='button-plain text-action'>{readDraft(editPlace(workoutId)) ? 'Continue editing' : 'Edit'}</Link>
+          <button className='button-plain text-action' disabled={setShared.isPending} onClick={() => setShared.mutate({ id: workoutId, isShared: !isShared })}>
             {isShared ? 'Make private' : 'Share with everyone'}
           </button>
           <ConfirmButton

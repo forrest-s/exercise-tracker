@@ -1,18 +1,24 @@
 import { useState } from 'react'
-import { toDay } from './dates'
+import { toDay } from './dates.js'
+import { kindOf } from './lifts.js'
 
-// The workout being logged is kept in this browser until it is saved, so locking the phone or
-// reloading the page doesn't lose it. Each user has their own.
-const keyFor = userId => `workout-draft-${userId}`
+// A draft is a workout being logged or edited. It is kept in this browser until it is saved, so locking
+// the phone or reloading the page doesn't lose it.
 
-export function readDraft(userId) {
+// the workout a user is logging. Each user has their own
+export const logPlace = userId => ({ storage: localStorage, key: `workout-draft-${userId}` })
+// changes to a saved workout are forgotten when the tab is closed
+export const editPlace = workoutId => ({ storage: sessionStorage, key: `workout-edit-${workoutId}` })
+
+export function readDraft({ storage, key }) {
   try {
-    return JSON.parse(localStorage.getItem(keyFor(userId)))
+    return JSON.parse(storage.getItem(key))
   }
   catch {
     return null
   }
 }
+export const writeDraft = ({ storage, key }, draft) => storage.setItem(key, JSON.stringify(draft))
 
 export const newDraft = () => ({
   title: '',
@@ -26,17 +32,51 @@ export const newDraft = () => ({
   exercises: []
 })
 
-export function useDraft(userId) {
-  const [draft, setDraft] = useState(() => readDraft(userId) || newDraft())
+// what a draft needs to know about a saved exercise. Some old ones miss a name or the id of their category
+export const draftExercise = exercise => ({
+  name: exercise.name || 'Exercise',
+  id: exercise.id,
+  category: exercise.category?.id ? exercise.category : undefined,
+  equipment: kindOf(exercise),
+  sets: []
+})
+
+// a new workout with the same exercises
+export const repeatDraft = ({ title, exercises }) => ({
+  ...newDraft(),
+  title,
+  current: exercises.length ? 0 : -1,
+  exercises: exercises.map(draftExercise)
+})
+
+// a saved workout, to change it
+export const editDraft = ({ title, date, duration, warmUp, exercises }) => ({
+  ...newDraft(),
+  title,
+  date,
+  duration: String(duration),
+  warmUp: Boolean(warmUp),
+  current: exercises.length ? 0 : -1,
+  exercises: exercises.map(exercise => ({
+    ...draftExercise(exercise),
+    desc: exercise.desc,
+    sets: exercise.sets.map(({ reps, weight, miles, seconds }) => seconds === undefined
+      ? { weight: weight || 0, reps: reps || 0 }
+      : { miles: miles || 0, seconds })
+  }))
+})
+
+export function useDraft(place, createDraft) {
+  const [draft, setDraft] = useState(() => readDraft(place) || createDraft())
 
   function update(changes) {
     const next = { ...draft, ...changes }
-    localStorage.setItem(keyFor(userId), JSON.stringify(next))
+    writeDraft(place, next)
     setDraft(next)
   }
   function clear() {
-    localStorage.removeItem(keyFor(userId))
-    setDraft(newDraft())
+    place.storage.removeItem(place.key)
+    setDraft(createDraft())
   }
   return [draft, update, clear]
 }

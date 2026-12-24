@@ -1,9 +1,9 @@
 import { useState } from 'react'
+import { PlusIcon } from '@heroicons/react/24/outline'
 import ConfirmButton from '../../components/ConfirmButton'
 import Screen from '../../components/Screen'
 import { ErrorMessage } from '../../components/QueryStatus'
 import { shortSet } from '../../lifts'
-import { useAddWorkout } from '../../queries'
 
 const LONGEST_MINUTES = 6 * 60
 
@@ -16,15 +16,16 @@ function guessMinutes({ startedAt, exercises }) {
   return elapsed > LONGEST_MINUTES && !cardio ? '' : String(minutes)
 }
 
-export default function FinishForm({ draft, update, onBack, onDiscard, onSaved }) {
-  const addWorkout = useAddWorkout()
+// what was written down, and the details to save it with
+export default function FinishForm({ isSaved, draft, update, saving, onOpen, onBack, onSave, onDiscard }) {
   const [guess] = useState(() => guessMinutes(draft))
   const duration = draft.duration ?? guess
-  const done = draft.exercises.filter(each => each.sets.length)
+  // exercises without sets stay out of a new workout, but an old one can have them
+  const done = draft.exercises.filter(each => isSaved || each.sets.length)
 
   function handleSubmit(event) {
     event.preventDefault()
-    addWorkout.mutate({
+    onSave({
       title: draft.title,
       date: draft.date,
       duration: Number(duration),
@@ -33,27 +34,40 @@ export default function FinishForm({ draft, update, onBack, onDiscard, onSaved }
         ...exercise,
         sets: sets.map((set, index) => ({ ...set, setNum: index + 1 }))
       }))
-    }, { onSuccess: onSaved })
+    })
   }
 
   return (
     <Screen
       top={
         <>
-          <button className='button-plain text-action self-start' onClick={onBack}>Back to your workout</button>
-          <h1>Finish your workout</h1>
+          {!isSaved && <button className='button-plain text-action self-start' onClick={onBack}>Back to your workout</button>}
+          <h1>{isSaved ? 'Edit workout' : 'Finish your workout'}</h1>
         </>
       }
     >
       <ul>
         {done.map(each => (
-          <li key={each.name} className='ruled py-2'>
-            <span className='block font-semibold wrap-anywhere'>{each.name}</span>
-            <span className='written text-lg'>{each.sets.map(shortSet).join(', ')}</span>
+          <li key={draft.exercises.indexOf(each)} className='ruled'>
+            <button className='w-full min-h-14 py-2 flex items-center gap-4 text-left hover:bg-ink-pale/50' onClick={() => onOpen(draft.exercises.indexOf(each))}>
+              <span className='flex-1 min-w-0'>
+                <span className='block font-semibold wrap-anywhere'>{each.name}</span>
+                {each.sets.length
+                  ? <span className='written text-lg'>{each.sets.map(shortSet).join(', ')}</span>
+                  : <span className='text-pencil-dim'>No sets written down</span>}
+              </span>
+              <span className='text-action font-semibold'>Change</span>
+            </button>
           </li>
         ))}
       </ul>
-      {!done.length && <p>Write down at least one set before you save.</p>}
+      {isSaved && (
+        <button className='button-plain text-action self-start' onClick={() => onOpen(-1)}>
+          <PlusIcon className='size-5' aria-hidden='true' />
+          Add exercise
+        </button>
+      )}
+      {!isSaved && !done.length && <p>Write down at least one set before you save.</p>}
       <form className='flex flex-col gap-4' onSubmit={handleSubmit}>
         <label className='font-semibold'>
           Name
@@ -73,11 +87,17 @@ export default function FinishForm({ draft, update, onBack, onDiscard, onSaved }
           <input type='checkbox' className='size-6 accent-action' checked={draft.warmUp} onChange={event => update({ warmUp: event.target.checked })} />
           I warmed up
         </label>
-        <ErrorMessage error={addWorkout.error} />
-        <button className='button button-action min-h-14' disabled={!done.length || addWorkout.isPending}>Save workout</button>
+        <ErrorMessage error={saving.error} />
+        <button className='button button-action min-h-14' disabled={(!isSaved && !done.length) || saving.isPending}>{isSaved ? 'Save changes' : 'Save workout'}</button>
       </form>
-      <ConfirmButton label='Discard workout' title='Discard this workout?' action='Discard' className='button-plain text-correction self-center' onConfirm={onDiscard}>
-        The sets you wrote down today won’t be saved.
+      <ConfirmButton
+        label={isSaved ? 'Discard changes' : 'Discard workout'}
+        title={isSaved ? 'Discard your changes?' : 'Discard this workout?'}
+        action='Discard'
+        className='button-plain text-correction self-center'
+        onConfirm={onDiscard}
+      >
+        {isSaved ? 'The workout stays as it was before you edited it.' : 'The sets you wrote down today won’t be saved.'}
       </ConfirmButton>
     </Screen>
   )

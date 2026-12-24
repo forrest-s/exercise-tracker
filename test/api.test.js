@@ -185,6 +185,32 @@ test('cardio is saved with miles and seconds', async () => {
   assert.equal((await save('cardio', { setNum: 1, seconds: -5 })).status, 400)
 })
 
+test('editing a workout replaces its exercises, and keeps those another workout uses', async () => {
+  const { id, exerciseId } = await newWorkout(ann)
+  await share(ann, id)
+  const press = { name: 'Bench press', equipment: 'barbell', sets: [{ setNum: 1, reps: 5, weight: 155 }] }
+  const body = { title: 'Push day', date: '2026-01-05', duration: 45, exercises: [press] }
+  const other = await call('POST', '/api/workout', { ...ann, body: { ...body, exercises: [exerciseId] } })
+  const get = async workoutId => (await call('GET', `/api/workout/${workoutId}`, ann)).body
+
+  assert.equal((await call('PUT', `/api/workout/${id}`, { ...bob, body })).status, 403)
+  assert.equal((await call('PUT', `/api/workout/${id}`, { ...ann, body: { ...body, title: '' } })).status, 400)
+  assert.equal((await get(id)).title, 'Leg day')
+
+  assert.equal((await call('PUT', `/api/workout/${id}`, { ...ann, body })).status, 200)
+  const edited = await get(id)
+  assert.deepEqual([edited.title, edited.duration, edited.exercises.map(each => each.name)], ['Push day', 45, ['Bench press']])
+  assert.equal(edited.shared.isShared, true)
+  // the other workout still has its squat
+  assert.deepEqual((await get(other.body._id)).exercises.map(each => each.name), ['Squat'])
+
+  // an exercise no other workout uses is deleted
+  const replaced = edited.exercises[0]._id
+  await call('PUT', `/api/workout/${id}`, { ...ann, body })
+  const saved = (await call('GET', '/api/exercise', ann)).body.map(each => each._id)
+  assert.ok(!saved.includes(replaced) && saved.includes(exerciseId))
+})
+
 test('model references all point at a registered model', () => {
   for (const file of require('node:fs').readdirSync(`${__dirname}/../models`)) require(`../models/${file}`)
   for (const model of Object.values(mongoose.models)) {

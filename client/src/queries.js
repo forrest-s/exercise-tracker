@@ -77,6 +77,11 @@ function useChange(mutationFn, names) {
 
 export const useAddWorkout = () =>
   useChange(workout => userAxios.post('/api/workout', workout), ['workouts', 'exercises'])
+export const useUpdateWorkout = () =>
+  useChange(
+    ({ id, ...workout }) => userAxios.put(`/api/workout/${id}`, workout),
+    ['workout', 'workouts', 'shared', 'exercises']
+  )
 export const useDeleteWorkout = () =>
   useChange(id => userAxios.delete(`/api/workout/${id}`), ['workouts', 'shared'])
 export const useSetShared = () =>
