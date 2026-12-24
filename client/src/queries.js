@@ -1,0 +1,98 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import axios from 'axios'
+import userAxios from './api'
+
+const get = url => userAxios.get(url).then(res => res.data)
+
+// dates come from the api as full timestamps, the app only uses the day
+const withDay = workout => ({ ...workout, date: workout.date.slice(0, 10) })
+const allWithDay = workouts => workouts.map(withDay)
+const sharedWithDay = shared => shared.map(each => ({ ...each, sharedWorkout: withDay(each.sharedWorkout) }))
+
+export const useWorkouts = () =>
+  useQuery({ queryKey: ['workouts'], queryFn: () => get('/api/workout'), select: allWithDay })
+export const useWorkout = id =>
+  useQuery({ queryKey: ['workout', id], queryFn: () => get(`/api/workout/${id}`), select: withDay })
+export const useSharedWorkouts = () =>
+  useQuery({ queryKey: ['shared'], queryFn: () => get('/api/workout/shared'), select: sharedWithDay })
+export const useExercises = () =>
+  useQuery({ queryKey: ['exercises'], queryFn: () => get('/api/exercise') })
+export const useQuestions = () =>
+  useQuery({ queryKey: ['questions'], queryFn: () => get('/api/forum') })
+export const useQuestion = id =>
+  useQuery({ queryKey: ['questions', id], queryFn: () => get(`/api/forum/${id}`) })
+export const useComments = () =>
+  useQuery({ queryKey: ['comments'], queryFn: () => get('/api/comment') })
+export const useQuestionComments = id =>
+  useQuery({ queryKey: ['comments', id], queryFn: () => get(`/api/comment/${id}`) })
+
+// exercise categories and their ids in the wger api
+export const categoryIds = { abs: 10, arms: 8, back: 12, calves: 14, chest: 11, legs: 9, shoulders: 13 }
+const ENGLISH = 2
+
+async function getCatalog(category) {
+  const exercises = []
+  let url = `https://wger.de/api/v2/exerciseinfo/?category=${categoryIds[category]}&limit=300`
+  while (url) {
+    const { data } = await axios.get(url)
+    data.results.forEach(each => {
+      const english = each.translations.find(translation => translation.language === ENGLISH)
+      if (english) exercises.push({ uuid: each.uuid, name: english.name, description: english.description })
+    })
+    url = data.next
+  }
+  return exercises.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+// the exercises to pick from in a category, loaded once
+export const useCatalog = category =>
+  useQuery({
+    queryKey: ['catalog', category],
+    queryFn: () => getCatalog(category),
+    enabled: Boolean(category),
+    staleTime: Infinity,
+    gcTime: Infinity
+  })
+
+// a change to the data, which then reloads every query whose key starts with one of the names
+function useChange(mutationFn, names) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async variables => (await mutationFn(variables)).data,
+    onSuccess: () => Promise.all(names.map(name => queryClient.invalidateQueries({ queryKey: [name] })))
+  })
+}
+
+export const useAddExercise = () =>
+  useChange(exercise => userAxios.post('/api/exercise', exercise), ['exercises'])
+export const useAddWorkout = () =>
+  useChange(workout => userAxios.post('/api/workout', workout), ['workouts'])
+export const useDeleteWorkout = () =>
+  useChange(id => userAxios.delete(`/api/workout/${id}`), ['workouts', 'shared'])
+export const useSetShared = () =>
+  useChange(
+    ({ id, isShared }) => isShared
+      ? userAxios.post('/api/workout/shared', { sharedWorkout: id })
+      : userAxios.delete(`/api/workout/${id}/shared`),
+    ['workout', 'workouts', 'shared']
+  )
+export const useLikeShared = () =>
+  useChange(id => userAxios.put(`/api/workout/shared/${id}`), ['shared'])
+export const useAddQuestion = () =>
+  useChange(question => userAxios.post('/api/forum', question), ['questions'])
+export const useLikeQuestion = () =>
+  useChange(id => userAxios.put(`/api/forum/${id}/like`), ['questions'])
+export const useDeleteQuestion = () =>
+  useChange(id => userAxios.delete(`/api/forum/${id}`), ['questions', 'comments'])
+export const useAddComment = () =>
+  useChange(
+    ({ questionId, comment }) => userAxios.post(`/api/forum/${questionId}`, { comment }),
+    ['questions', 'comments']
+  )
+export const useLikeComment = () =>
+  useChange(
+    ({ questionId, id }) => userAxios.put(`/api/forum/${questionId}/comments/${id}`),
+    ['comments']
+  )
+export const useDeleteComment = () =>
+  useChange(id => userAxios.delete(`/api/comment/${id}`), ['questions', 'comments'])

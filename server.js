@@ -1,5 +1,7 @@
-require('dotenv').config()
+const { existsSync } = require('fs')
 const mongoose = require('mongoose')
+
+if (existsSync('.env')) process.loadEnvFile()
 
 const { PORT, MONGODB_URI, SECRET } = process.env
 

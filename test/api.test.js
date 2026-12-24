@@ -74,6 +74,8 @@ test('signup ignores isAdmin and rejects bad input', async () => {
   const signupStatus = async body => (await call('POST', '/auth/signup', { body })).status
   assert.equal(await signupStatus({ username: 'short', password: '1234567' }), 400)
   assert.equal(await signupStatus({}), 400)
+  assert.equal(await signupStatus(undefined), 400)
+  assert.equal(await signupStatus({ username: { $ne: null }, password: PASSWORD }), 400)
   assert.equal(await signupStatus({ username: 'Ann', password: PASSWORD }), 403)
 })
 
@@ -192,6 +194,23 @@ test('questions and comments: only the author can delete, and comments go with t
   assert.equal((await call('DELETE', `/api/forum/${question._id}`, bob)).status, 403)
   assert.equal((await call('DELETE', `/api/forum/${question._id}`, ann)).status, 200)
   assert.equal(await Comment.countDocuments({ questionId: question._id }), 0)
+})
+
+test('invalid fields are rejected with a message', async () => {
+  const status = async (path, body) => {
+    const res = await call('POST', path, { ...ann, body })
+    assert.ok(res.body.errMsg)
+    return res.status
+  }
+  const workout = { title: 'x', date: '2026-01-02', duration: 1, exercises: [] }
+  assert.equal(await status('/api/workout', { ...workout, title: ' ' }), 400)
+  assert.equal(await status('/api/workout', { ...workout, date: 'soon' }), 400)
+  assert.equal(await status('/api/workout', { ...workout, duration: -5 }), 400)
+  assert.equal(await status('/api/workout', { ...workout, exercises: 'abc' }), 400)
+  assert.equal(await status('/api/workout/shared', { sharedWorkout: { $ne: null } }), 400)
+  assert.equal(await status('/api/exercise', { name: 'x', sets: [{ reps: 'many', setNum: 1, weight: 0 }] }), 400)
+  assert.equal(await status('/api/forum', { question: '' }), 400)
+  assert.equal(await status('/api/forum'), 400)
 })
 
 test('ids that are missing or malformed return an error instead of crashing', async () => {

@@ -1,17 +1,16 @@
 const express = require('express')
 const exerciseRouter = express.Router()
 const Exercise = require('../models/exercise')
-const { asyncRoute } = require('../lib/http')
+const { parse, exerciseBody } = require('../lib/validation')
 
 // get all of the user's exercises
-exerciseRouter.get('/', asyncRoute(async (req, res) => {
-  return res.status(200).send(await Exercise.find({ user: req.user._id }))
-}))
+exerciseRouter.get('/', async (req, res) => {
+  return res.status(200).send(await Exercise.find({ user: req.auth._id }))
+})
 // post new exercise
-exerciseRouter.post('/', asyncRoute(async (req, res) => {
-  const { name, category, id, desc, sets } = req.body
-  const exercise = await Exercise.create({ name, category, id, desc, sets, user: req.user._id })
+exerciseRouter.post('/', async (req, res) => {
+  const exercise = await Exercise.create({ ...parse(exerciseBody, req.body), user: req.auth._id })
   return res.status(200).send(exercise)
-}))
+})
 
 module.exports = exerciseRouter

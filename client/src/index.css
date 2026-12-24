@@ -1,32 +1,29 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@plugin "daisyui" {
+  themes: dark --default;
+}
+
+/* the app is designed for a dark background, so this is the only theme */
+@plugin "daisyui/theme" {
+  name: "dark";
+  default: true;
+  color-scheme: dark;
+  --color-base-100: hsl(219 14.1% 27.8%);
+  --color-base-200: hsl(222 13.4% 19%);
+  --color-base-300: hsl(223 13.7% 10%);
+  --color-base-content: hsl(228 14.3% 93.1%);
+  --color-neutral: hsl(222 13.4% 19%);
+  --color-neutral-content: white;
+  --color-info: hsl(202 100% 70%);
+  --color-success: hsl(89 61.6% 52%);
+  --color-error: hsl(0 100% 71.8%);
+}
 
 @layer base {
-    h1 {
-        @apply text-3xl
-    }
-    h2 {
-        @apply text-2xl
-    }
-    h3 {
-        @apply text-xl
-    }
-}
+  h1 { @apply text-3xl; }
+  h2 { @apply text-2xl; }
+  h3 { @apply text-xl; }
 
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-size: 16px;
-    font-family: sans-serif;
-    outline: none;
-    text-decoration: none;
-    list-style: none;
-}
-body {
-    height: 100%;
-}
-#root {
-    height: 100%;
+  body { font-family: sans-serif; }
 }

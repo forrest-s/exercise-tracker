@@ -14,11 +14,7 @@ const sharedWorkoutSchema = new Schema({
     likeWorkout: [{
         type: Schema.Types.ObjectId,
         ref: 'User'
-    }],
-    comments: {
-        type: Schema.Types.ObjectId,
-        ref: 'shared-comment'
-    }
+    }]
 })
 
 module.exports = mongoose.model('shared-workout', sharedWorkoutSchema)

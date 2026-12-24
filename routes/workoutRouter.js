@@ -5,18 +5,15 @@ const workoutRouter = express.Router({ strict: true })
 const Exercise = require('../models/exercise')
 const Workout = require('../models/workout')
 const Shared = require('../models/sharedWorkout')
-const { asyncRoute, httpError, findOr404, requireOwner, toggleUser } = require('../lib/http')
+const { httpError, findOr404, requireOwner, toggleUser } = require('../lib/http')
+const { parse, workoutBody, shareBody } = require('../lib/validation')
 
 // get all of the user's workouts with their exercises
-workoutRouter.get('/', asyncRoute(async (req, res) => {
-  return res.status(200).send(await Workout.find({ user: req.user._id }).populate('exercises'))
-}))
-// get all liked workouts
-workoutRouter.get('/liked', asyncRoute(async (req, res) => {
-  return res.status(200).send(await Shared.find({ likeWorkout: req.user._id }))
-}))
+workoutRouter.get('/', async (req, res) => {
+  return res.status(200).send(await Workout.find({ user: req.auth._id }).populate('exercises'))
+})
 // get all shared workouts, each with its workout and exercises
-workoutRouter.get('/shared', asyncRoute(async (req, res) => {
+workoutRouter.get('/shared', async (req, res) => {
   const shared = await Shared.find().populate({
     path: 'sharedWorkout',
     match: { 'shared.isShared': true },
@@ -24,23 +21,23 @@ workoutRouter.get('/shared', asyncRoute(async (req, res) => {
   })
   // older data has records whose workout was deleted
   return res.status(200).send(shared.filter(each => each.sharedWorkout))
-}))
+})
 // like/unlike shared workout
-workoutRouter.put('/shared/:sharedId', asyncRoute(async (req, res) => {
+workoutRouter.put('/shared/:sharedId', async (req, res) => {
   const shared = await findOr404(Shared, req.params.sharedId, 'Shared workout')
-  return res.status(200).send(await toggleUser(Shared, shared, 'likeWorkout', req.user._id))
-}))
+  return res.status(200).send(await toggleUser(Shared, shared, 'likeWorkout', req.auth._id))
+})
 // get a specific workout with its exercises. Private workouts are only visible to their owner
-workoutRouter.get('/:workoutId', asyncRoute(async (req, res) => {
+workoutRouter.get('/:workoutId', async (req, res) => {
   const workout = await findOr404(Workout, req.params.workoutId, 'Workout')
-  if (String(workout.user) !== req.user._id && !workout.shared.isShared) {
+  if (String(workout.user) !== req.auth._id && !workout.shared.isShared) {
     throw httpError(404, 'Workout not found')
   }
   return res.status(200).send(await workout.populate('exercises'))
-}))
+})
 // share a workout
-workoutRouter.post('/shared', asyncRoute(async (req, res) => {
-  const workout = await findOr404(Workout, req.body.sharedWorkout, 'Workout')
+workoutRouter.post('/shared', async (req, res) => {
+  const workout = await findOr404(Workout, parse(shareBody, req.body).sharedWorkout, 'Workout')
   requireOwner(workout, req)
   if (workout.shared.isShared) throw httpError(403, 'workout has already been shared')
   const shared = await Shared.create({ sharedWorkout: workout._id })
@@ -50,9 +47,9 @@ workoutRouter.post('/shared', asyncRoute(async (req, res) => {
     { returnDocument: 'after' }
   )
   return res.status(200).send(updatedWorkout)
-}))
+})
 // make a workout private again
-workoutRouter.delete('/:workoutId/shared', asyncRoute(async (req, res) => {
+workoutRouter.delete('/:workoutId/shared', async (req, res) => {
   const workout = await findOr404(Workout, req.params.workoutId, 'Workout')
   requireOwner(workout, req)
   await Shared.deleteMany({ sharedWorkout: workout._id })
@@ -62,25 +59,23 @@ workoutRouter.delete('/:workoutId/shared', asyncRoute(async (req, res) => {
     { returnDocument: 'after' }
   )
   return res.status(200).send(updatedWorkout)
-}))
+})
 // post a new workout
-workoutRouter.post('/', asyncRoute(async (req, res) => {
-  const { title, date, duration, warmUp, exercises = [] } = req.body
+workoutRouter.post('/', async (req, res) => {
+  const body = parse(workoutBody, req.body)
   // sharing a workout shows its exercises, so they have to belong to the user
-  const owned = await Exercise.distinct('_id', { _id: { $in: exercises }, user: req.user._id })
-  if (owned.length !== new Set(exercises).size) throw httpError(400, 'Unknown exercise in workout')
-  const workout = await Workout.create({
-    title, date, duration, warmUp, exercises, user: req.user._id, username: req.user.username
-  })
+  const owned = await Exercise.distinct('_id', { _id: { $in: body.exercises }, user: req.auth._id })
+  if (owned.length !== new Set(body.exercises).size) throw httpError(400, 'Unknown exercise in workout')
+  const workout = await Workout.create({ ...body, user: req.auth._id, username: req.auth.username })
   return res.status(200).send(workout)
-}))
+})
 // delete a workout, and its shared record if it has one
-workoutRouter.delete('/:workoutId', asyncRoute(async (req, res) => {
+workoutRouter.delete('/:workoutId', async (req, res) => {
   const workout = await findOr404(Workout, req.params.workoutId, 'Workout')
   requireOwner(workout, req)
   await Shared.deleteMany({ sharedWorkout: workout._id })
   await Workout.deleteOne({ _id: workout._id })
   return res.status(200).send(workout)
-}))
+})
 
 module.exports = workoutRouter
