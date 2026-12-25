@@ -26,7 +26,7 @@ function SettingsLink() {
 
 // a bar along the bottom on phones, along the top on wider screens
 export default function Layout() {
-  const { token, logout } = useUser()
+  const { token, user, logout } = useUser()
 
   return (
     <div className={`min-h-dvh flex flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${token ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0' : ''}`}>
@@ -60,6 +60,14 @@ export default function Layout() {
             <button className='hidden md:flex button-plain text-pencil-dim' onClick={logout}>Log out</button>
           </div>
         </nav>
+      )}
+      {token && user.isDemo && (
+        <div className='bg-tab'>
+          <div className='w-full max-w-3xl mx-auto px-5 py-1 flex flex-wrap justify-between items-center gap-x-4'>
+            <p>This is a demo, so nothing you do is saved.</p>
+            <button className='button-plain text-action' onClick={logout}>Create an account</button>
+          </div>
+        </div>
       )}
       <Outlet />
     </div>

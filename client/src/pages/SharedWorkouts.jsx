@@ -9,10 +9,11 @@ import { communityLinks } from './communityLinks'
 import { useUser } from '../context/UserContext'
 import { shortDay } from '../dates'
 import { topSet } from '../lifts'
+import { authorOf } from '../samples'
 import { useLikeShared, useSharedWorkouts } from '../queries'
 
 function SharedWorkout({ shared: { likeWorkout, sharedWorkout }, userId, disabled, onLike }) {
-  const { date, title, username, duration, warmUp, exercises } = sharedWorkout
+  const { date, title, duration, warmUp, exercises } = sharedWorkout
   const top = topSet(sharedWorkout)
 
   return (
@@ -20,7 +21,7 @@ function SharedWorkout({ shared: { likeWorkout, sharedWorkout }, userId, disable
       <div className='flex justify-between items-start gap-4'>
         <div className='min-w-0'>
           <h2 className='wrap-anywhere'>{title}</h2>
-          <p className='text-pencil-dim'>{username}, {shortDay(date)}, {duration} min{warmUp && ', warmed up'}</p>
+          <p className='text-pencil-dim'>{authorOf(sharedWorkout)}, {shortDay(date)}, {duration} min{warmUp && ', warmed up'}</p>
         </div>
         {top && <Picture {...top} small />}
       </div>

@@ -2,7 +2,8 @@
 
 A workout logbook. Write down every set, see what you lifted last time, and share workouts with others.
 
-**Try it:** https://exercise-tracker-vbmc.onrender.com (the first visit can take about a minute while the server wakes up)
+**Try it:** https://exercise-tracker-vbmc.onrender.com. Choose **Try the demo** to look around without an account. The
+first visit can take about a minute while the server wakes up.
 
 <p>
   <img src="docs/home.png" width="240" alt="Home page with the best lift of the week drawn as a loaded barbell, and the latest workouts">
@@ -39,8 +40,9 @@ npm run build
 npm run local
 ```
 
-Open http://localhost:9000 and log in as one of the sample users it lists. This uses a temporary database, so
-everything is gone when it stops.
+Open http://localhost:9000 and choose **Try the demo**, or log in as one of the sample users it lists to save things
+too. It comes with their workouts, questions and the exercise list. The database is temporary, so everything is gone
+when it stops.
 
 ### Development
 
@@ -90,6 +92,7 @@ Close that terminal afterward, so later commands don't use that database.
 | Environment variables | `MONGODB_URI`, `SECRET` |
 
 - Run `npm run import-exercises` on the live database once, or there are no exercises to pick.
+- Run `npm run sample-data` on it too, for the demo. Without the sample users, the demo button only shows a message.
 - `SECRET` signs the login tokens. Use a long random value. Changing it signs everyone out.
 - The server stops at startup if a variable is missing or it can't reach the database.
 - The Node version comes from `engines` in `package.json`, unless `NODE_VERSION` is set on Render.
@@ -108,6 +111,12 @@ Close that terminal afterward, so later commands don't use that database.
 Weights and distances are always stored in pounds and miles, and converted in the client.
 
 The service worker is only in the built app, not in the development server on port 3000.
+
+## The demo
+
+**Try the demo** logs in as the sample user `mayalifts`, without a password. The server refuses every change from a demo
+login (`lib/demo.js`). Each demo login also moves the sample workouts forward, so the latest one was always yesterday.
+Posts by sample users are labeled in the community.
 
 ## Exercise data
 

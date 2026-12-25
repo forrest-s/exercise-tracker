@@ -3,6 +3,7 @@ const express = require('express')
 const morgan = require('morgan')
 const { expressjwt } = require('express-jwt')
 const { TOKEN_LIFETIME } = require('./lib/auth')
+const { demoIsReadOnly } = require('./lib/demo')
 
 const app = express()
 
@@ -15,7 +16,7 @@ app.use(express.static(path.join(__dirname, 'client', 'build')))
 
 app.use('/auth', require('./routes/authRouter.js'))
 // sets req.auth. maxAge also expires tokens issued before tokens had an expiry
-app.use('/api', expressjwt({ secret: process.env.SECRET, algorithms: ['HS256'], maxAge: TOKEN_LIFETIME }))
+app.use('/api', expressjwt({ secret: process.env.SECRET, algorithms: ['HS256'], maxAge: TOKEN_LIFETIME }), demoIsReadOnly)
 app.use('/api/exercise', require('./routes/exerciseRouter'))
 app.use('/api/workout', require('./routes/workoutRouter'))
 app.use('/api/template', require('./routes/templateRouter'))
