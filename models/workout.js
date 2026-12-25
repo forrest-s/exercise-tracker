@@ -38,7 +38,7 @@ const workoutSchema = new Schema({
         },
         sharedId: [{
             type: Schema.Types.ObjectId,
-            ref: 'SharedWorkout'
+            ref: 'shared-workout'
         }]
     }   
 })

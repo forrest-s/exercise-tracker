@@ -24,14 +24,9 @@ const userSchema = new Schema({
 })
 
 // pre-save hook to encrypt user passwords on signup
-userSchema.pre("save", function(next){
-  const user = this
-  if(!user.isModified("password")) return next()
-  bcrypt.hash(user.password, 10, (err, hash) => {
-    if(err) return next(err)
-    user.password = hash
-    next()
-  })
+userSchema.pre("save", async function(){
+  if(!this.isModified("password")) return
+  this.password = await bcrypt.hash(this.password, 10)
 })
 
 // method to check encrypted password on login

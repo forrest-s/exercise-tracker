@@ -45,9 +45,7 @@ const share = ({ token }, id) => call('POST', '/api/workout/shared', { token, bo
 
 before(async () => {
   mongo = await MongoMemoryServer.create()
-  await mongoose.connect(mongo.getUri(), {
-    useNewUrlParser: true, useUnifiedTopology: true, useCreateIndex: true, useFindAndModify: false
-  })
+  await mongoose.connect(mongo.getUri())
   await User.init()
   server = app.listen(0)
   base = `http://127.0.0.1:${server.address().port}`
@@ -76,6 +74,8 @@ test('signup ignores isAdmin and rejects bad input', async () => {
   const signupStatus = async body => (await call('POST', '/auth/signup', { body })).status
   assert.equal(await signupStatus({ username: 'short', password: '1234567' }), 400)
   assert.equal(await signupStatus({}), 400)
+  assert.equal(await signupStatus(undefined), 400)
+  assert.equal(await signupStatus({ username: { $ne: null }, password: PASSWORD }), 400)
   assert.equal(await signupStatus({ username: 'Ann', password: PASSWORD }), 403)
 })
 
@@ -110,7 +110,7 @@ test('unsharing never deletes the workout', async () => {
   const res = await call('DELETE', `/api/workout/${id}/shared`, ann)
   assert.equal(res.status, 200)
   assert.equal(res.body.shared.isShared, false)
-  assert.equal(await Shared.exists({ sharedWorkout: id }), false)
+  assert.equal(await Shared.exists({ sharedWorkout: id }), null)
   assert.equal((await share(ann, id)).status, 200)
 })
 
@@ -125,7 +125,8 @@ test("users cannot change each other's workouts", async () => {
 
 test('private workouts and exercises are only visible to their owner', async () => {
   const { id, exerciseId } = await newWorkout(ann)
-  const sees = async () => (await call('GET', '/api/exercise/forum', bob)).body.some(each => each._id === exerciseId)
+  const sees = async () => (await call('GET', '/api/workout/shared', bob)).body
+    .some(each => each.sharedWorkout.exercises.some(exercise => exercise._id === exerciseId))
   assert.equal((await call('GET', `/api/workout/${id}`, bob)).status, 404)
   assert.equal(await sees(), false)
   const mine = await call('GET', `/api/workout/${id}`, ann)
@@ -139,11 +140,92 @@ test('private workouts and exercises are only visible to their owner', async () 
   assert.equal(await sees(), true)
 })
 
+test('workout lists include their exercises, and skip share records without a workout', async () => {
+  const { id } = await newWorkout(ann)
+  const mine = (await call('GET', '/api/workout', ann)).body.find(each => each._id === id)
+  assert.equal(mine.exercises[0].name, 'Squat')
+
+  await share(ann, id)
+  const orphan = await Shared.create({ sharedWorkout: new mongoose.Types.ObjectId() })
+  const shared = (await call('GET', '/api/workout/shared', bob)).body
+  assert.equal(shared.find(each => each.sharedWorkout._id === id).sharedWorkout.exercises[0].name, 'Squat')
+  assert.ok(!shared.some(each => each._id === String(orphan._id)))
+})
+
+test('a workout can be saved together with new exercises', async () => {
+  const { exerciseId } = await newWorkout(ann)
+  const pullUps = { name: 'Pull-ups', equipment: 'bodyweight', sets: [{ setNum: 1, reps: 8, weight: 0 }] }
+  const press = { name: 'Bench press', equipment: 'barbell', sets: [{ setNum: 1, reps: 5, weight: 155 }] }
+  const body = { title: 'Mixed', date: '2026-01-03', duration: 40, exercises: [pullUps, exerciseId, press] }
+  const saved = await call('POST', '/api/workout', { ...ann, body })
+  assert.equal(saved.status, 200)
+  const { exercises } = (await call('GET', `/api/workout/${saved.body._id}`, ann)).body
+  assert.deepEqual(exercises.map(each => each.name), ['Pull-ups', 'Squat', 'Bench press'])
+  assert.equal(exercises[2].equipment, 'barbell')
+  assert.equal(exercises[2].user, ann.id)
+
+  const count = async () => (await call('GET', '/api/exercise', ann)).body.length
+  const before = await count()
+  const bad = { ...body, exercises: [pullUps, { ...press, equipment: 'spaceship' }] }
+  assert.equal((await call('POST', '/api/workout', { ...ann, body: bad })).status, 400)
+  assert.equal(await count(), before)
+})
+
+test('cardio is saved with miles and seconds', async () => {
+  const save = (equipment, ...sets) => call('POST', '/api/workout', {
+    ...ann, body: { title: 'Run', date: '2026-01-04', duration: 30, exercises: [{ name: 'Run', equipment, sets }] }
+  })
+  const saved = await save('cardio', { setNum: 1, miles: 3.1, seconds: 1728 }, { setNum: 2, seconds: 60 })
+  assert.equal(saved.status, 200)
+  const [{ sets }] = (await call('GET', `/api/workout/${saved.body._id}`, ann)).body.exercises
+  assert.deepEqual(sets.map(({ miles, seconds, reps }) => [miles, seconds, reps]), [[3.1, 1728, undefined], [undefined, 60, undefined]])
+
+  assert.equal((await save('cardio', { setNum: 1, reps: 5, weight: 0 })).status, 400)
+  assert.equal((await save('barbell', { setNum: 1, seconds: 60 })).status, 400)
+  assert.equal((await save('cardio', { setNum: 1, seconds: -5 })).status, 400)
+})
+
+test('editing a workout replaces its exercises, and keeps those another workout uses', async () => {
+  const { id, exerciseId } = await newWorkout(ann)
+  await share(ann, id)
+  const press = { name: 'Bench press', equipment: 'barbell', sets: [{ setNum: 1, reps: 5, weight: 155 }] }
+  const body = { title: 'Push day', date: '2026-01-05', duration: 45, exercises: [press] }
+  const other = await call('POST', '/api/workout', { ...ann, body: { ...body, exercises: [exerciseId] } })
+  const get = async workoutId => (await call('GET', `/api/workout/${workoutId}`, ann)).body
+
+  assert.equal((await call('PUT', `/api/workout/${id}`, { ...bob, body })).status, 403)
+  assert.equal((await call('PUT', `/api/workout/${id}`, { ...ann, body: { ...body, title: '' } })).status, 400)
+  assert.equal((await get(id)).title, 'Leg day')
+
+  assert.equal((await call('PUT', `/api/workout/${id}`, { ...ann, body })).status, 200)
+  const edited = await get(id)
+  assert.deepEqual([edited.title, edited.duration, edited.exercises.map(each => each.name)], ['Push day', 45, ['Bench press']])
+  assert.equal(edited.shared.isShared, true)
+  // the other workout still has its squat
+  assert.deepEqual((await get(other.body._id)).exercises.map(each => each.name), ['Squat'])
+
+  // an exercise no other workout uses is deleted
+  const replaced = edited.exercises[0]._id
+  await call('PUT', `/api/workout/${id}`, { ...ann, body })
+  const saved = (await call('GET', '/api/exercise', ann)).body.map(each => each._id)
+  assert.ok(!saved.includes(replaced) && saved.includes(exerciseId))
+})
+
+test('model references all point at a registered model', () => {
+  for (const file of require('node:fs').readdirSync(`${__dirname}/../models`)) require(`../models/${file}`)
+  for (const model of Object.values(mongoose.models)) {
+    model.schema.eachPath((path, type) => {
+      const ref = type.options.ref || type.embeddedSchemaType?.options.ref
+      if (ref) assert.ok(mongoose.models[ref], `${model.modelName}.${path} -> ${ref}`)
+    })
+  }
+})
+
 test('deleting a shared workout deletes its shared record', async () => {
   const { id } = await newWorkout(ann)
   await share(ann, id)
   assert.equal((await call('DELETE', `/api/workout/${id}`, ann)).status, 200)
-  assert.equal(await Shared.exists({ sharedWorkout: id }), false)
+  assert.equal(await Shared.exists({ sharedWorkout: id }), null)
 })
 
 test('liking a shared workout toggles', async () => {
@@ -173,6 +255,23 @@ test('questions and comments: only the author can delete, and comments go with t
   assert.equal(await Comment.countDocuments({ questionId: question._id }), 0)
 })
 
+test('invalid fields are rejected with a message', async () => {
+  const status = async (path, body) => {
+    const res = await call('POST', path, { ...ann, body })
+    assert.ok(res.body.errMsg)
+    return res.status
+  }
+  const workout = { title: 'x', date: '2026-01-02', duration: 1, exercises: [] }
+  assert.equal(await status('/api/workout', { ...workout, title: ' ' }), 400)
+  assert.equal(await status('/api/workout', { ...workout, date: 'soon' }), 400)
+  assert.equal(await status('/api/workout', { ...workout, duration: -5 }), 400)
+  assert.equal(await status('/api/workout', { ...workout, exercises: 'abc' }), 400)
+  assert.equal(await status('/api/workout/shared', { sharedWorkout: { $ne: null } }), 400)
+  assert.equal(await status('/api/exercise', { name: 'x', sets: [{ reps: 'many', setNum: 1, weight: 0 }] }), 400)
+  assert.equal(await status('/api/forum', { question: '' }), 400)
+  assert.equal(await status('/api/forum'), 400)
+})
+
 test('ids that are missing or malformed return an error instead of crashing', async () => {
   const missing = String(new mongoose.Types.ObjectId())
   const requests = [
@@ -187,4 +286,28 @@ test('ids that are missing or malformed return an error instead of crashing', as
   assert.equal((await call('POST', '/api/workout/shared', { ...ann, body: { sharedWorkout: missing } })).status, 404)
   assert.equal((await call('POST', `/api/forum/${missing}`, { ...ann, body: { comment: 'hi' } })).status, 404)
   assert.equal((await call('GET', '/api/nothing', ann)).status, 404)
+})
+
+test('templates belong to one user', async () => {
+  const body = { name: 'Push', exercises: [{ name: 'Bench Press', equipment: 'barbell', category: { title: 'chest', id: 11 } }] }
+  const made = await call('POST', '/api/template', { ...ann, body })
+  assert.equal(made.status, 201)
+  assert.deepEqual(made.body.exercises, body.exercises)
+  const path = `/api/template/${made.body._id}`
+  const changed = { name: 'Push day', exercises: [{ name: 'Dip', equipment: 'bodyweight' }, ...body.exercises] }
+
+  assert.deepEqual((await call('GET', '/api/template', bob)).body, [])
+  assert.equal((await call('PUT', path, { ...bob, body: changed })).status, 404)
+  assert.equal((await call('DELETE', path, bob)).status, 404)
+  assert.equal((await call('GET', '/api/template')).status, 401)
+
+  assert.equal((await call('PUT', path, { ...ann, body: changed })).status, 200)
+  const [template] = (await call('GET', '/api/template', ann)).body
+  assert.deepEqual([template.name, template.exercises.map(each => each.name)], ['Push day', ['Dip', 'Bench Press']])
+
+  assert.equal((await call('POST', '/api/template', { ...ann, body: { ...body, exercises: [] } })).status, 400)
+  assert.equal((await call('POST', '/api/template', { ...ann, body: { ...body, exercises: [{ name: 'Dip' }] } })).status, 400)
+  assert.equal((await call('PUT', '/api/template/nope', { ...ann, body })).status, 400)
+  assert.equal((await call('DELETE', path, ann)).status, 200)
+  assert.deepEqual((await call('GET', '/api/template', ann)).body, [])
 })
