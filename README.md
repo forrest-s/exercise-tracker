@@ -33,6 +33,11 @@ group and the equipment.
 `MONGODB_URI`, and shows their password. `npm run sample-data -- remove` removes them again, along with any
 answers to their questions. The content is in `scripts/sample-content.js`.
 
+## Unused accounts
+
+`npm run unused-accounts` lists the accounts in `MONGODB_URI` that never saved, posted or liked anything, with the
+time they signed up in UTC. It only reads. Some can be real people who haven't started yet.
+
 ## Installing and offline use
 
 `client/service-worker.js` lets the built app open without a connection and show the data it loaded last.

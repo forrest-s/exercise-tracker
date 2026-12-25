@@ -8,7 +8,7 @@ import { units } from '../units'
 export default function Auth() {
   const { signup, login, errMsg, resetAuthErr } = useUser()
   const [isLogin, setIsLogin] = useState(false)
-  const [inputs, setInputs] = useState({ username: '', password: '' })
+  const [inputs, setInputs] = useState({ username: '', password: '', referral: '' })
 
   function toggleForm() {
     setIsLogin(prev => !prev)
@@ -56,6 +56,15 @@ export default function Auth() {
           />
           {!isLogin && <span className='block mt-1 text-sm font-normal text-pencil-dim'>At least 8 characters</span>}
         </label>
+        {/* catches bots, which fill in every field. The server refuses a signup that has it */}
+        {!isLogin && (
+          <div className='absolute -left-[9999px]' aria-hidden='true'>
+            <label>
+              Leave this empty
+              <input name='referral' value={inputs.referral} onChange={handleChange} tabIndex={-1} autoComplete='off' />
+            </label>
+          </div>
+        )}
         <ErrorMessage text={errMsg} />
         <button className='button button-action'>{isLogin ? 'Log in' : 'Sign up'}</button>
         <button type='button' className='button-plain text-action justify-center' onClick={toggleForm}>

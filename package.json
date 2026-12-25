@@ -7,6 +7,7 @@
     "start": "node server.js",
     "local": "node scripts/local.js",
     "import-exercises": "node scripts/import-exercises.js",
+    "unused-accounts": "node scripts/unused-accounts.js",
     "sample-data": "node scripts/sample-data.js",
     "test": "node --test \"test/*.test.js\"",
     "build": "npm ci --include=dev --prefix client && npm run build --prefix client",
