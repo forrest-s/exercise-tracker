@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "sample-data": "node scripts/sample-data.js",
     "test": "node --test \"test/*.test.js\"",
     "build": "npm ci --include=dev --prefix client && npm run build --prefix client",
     "heroku-postbuild": "npm run build"
