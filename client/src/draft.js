@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { toDay } from './dates.js'
 import { kindOf } from './lifts.js'
+import { loadExercise, storeExercise, systems, units } from './units.js'
 
 // A draft is a workout being logged or edited. It is kept in this browser until it is saved, so locking
 // the phone or reloading the page doesn't lose it.
@@ -12,7 +13,12 @@ export const editPlace = workoutId => ({ storage: sessionStorage, key: `workout-
 
 export function readDraft({ storage, key }) {
   try {
-    return JSON.parse(storage.getItem(key))
+    const draft = JSON.parse(storage.getItem(key))
+    if (!draft || draft.units === units.id) return draft
+    // the units were changed since. Drafts from before there was a choice hold pounds and miles
+    const from = systems[draft.units] ?? systems.us
+    const exercises = draft.exercises.map(each => loadExercise(storeExercise(each, from)))
+    return { ...draft, units: units.id, exercises }
   }
   catch {
     return null
@@ -21,6 +27,7 @@ export function readDraft({ storage, key }) {
 export const writeDraft = ({ storage, key }, draft) => storage.setItem(key, JSON.stringify(draft))
 
 export const newDraft = () => ({
+  units: units.id,
   title: '',
   date: toDay(new Date()),
   startedAt: Date.now(),
@@ -60,9 +67,9 @@ export const editDraft = ({ title, date, duration, warmUp, exercises }) => ({
   exercises: exercises.map(exercise => ({
     ...draftExercise(exercise),
     desc: exercise.desc,
-    sets: exercise.sets.map(({ reps, weight, miles, seconds }) => seconds === undefined
+    sets: exercise.sets.map(({ reps, weight, distance, seconds }) => seconds === undefined
       ? { weight: weight || 0, reps: reps || 0 }
-      : { miles: miles || 0, seconds })
+      : { distance: distance || 0, seconds })
   }))
 })
 

@@ -5,30 +5,32 @@ import Picture, { Tally } from '../../components/Picture'
 import Screen from '../../components/Screen'
 import CardioTable from './CardioTable'
 import RestClock from './RestClock'
+import { prepareSound } from './rest'
 import Stepper from './Stepper'
 import { shortDay } from '../../dates'
-import { BAR, earlierCardio, kinds, lastTime, nextSet, pace, platesPerSide, shortSet } from '../../lifts'
+import { earlierCardio, kinds, lastTime, nextSet, pace, platesPerSide, shortSet } from '../../lifts'
+import { units } from '../../units'
 
 const EARLIER = 3
 
 // what is in the number fields for a set
-const asText = ({ weight, reps, miles, seconds }) => seconds === undefined
+const asText = ({ weight, reps, distance, seconds }) => seconds === undefined
   ? { load: String(weight), reps: String(reps) }
-  : { load: String(miles), minutes: String(Math.floor(seconds / 60)), seconds: String(seconds % 60) }
+  : { load: String(distance), minutes: String(Math.floor(seconds / 60)), seconds: String(seconds % 60) }
 
 // bodyweight sets and cardio only show the weight or distance once there is one
-const needsLoad = (equipment, { weight, miles }) =>
-  !['bodyweight', 'cardio'].includes(equipment) || (weight || miles || 0) > 0
+const needsLoad = (equipment, { weight, distance }) =>
+  !['bodyweight', 'cardio'].includes(equipment) || (weight || distance || 0) > 0
 
 function loadText(kind, weight) {
   if (kind !== 'barbell' || !weight) return null
-  if (weight < BAR) return 'Lighter than a 45 lb bar'
+  if (weight < units.bar) return `Lighter than a ${units.bar} ${units.weight} bar`
   const { plates, rest } = platesPerSide(weight)
   if (!plates.length && !rest) return 'Just the bar'
-  return `Each side: ${[...plates, ...(rest ? [`${rest} lb`] : [])].join(' + ')}`
+  return `Each side: ${[...plates, ...(rest ? [`${rest} ${units.weight}`] : [])].join(' + ')}`
 }
 
-export default function LogExercise({ isSaved, draft, update, exercise, history, workouts, onFinish }) {
+export default function LogExercise({ isSaved, draft, update, exercise, history, workouts, restTime, onRestTime, onFinish }) {
   const isCardio = exercise.equipment === 'cardio'
   const last = lastTime(history, exercise)
   const [set, setSet] = useState(() => asText(nextSet(exercise, last)))
@@ -37,12 +39,12 @@ export default function LogExercise({ isSaved, draft, update, exercise, history,
 
   const load = hasLoad ? Number(set.load) : 0
   const written = isCardio
-    ? { miles: load, seconds: Number(set.minutes) * 60 + Number(set.seconds) }
+    ? { distance: load, seconds: Number(set.minutes) * 60 + Number(set.seconds) }
     : { weight: load, reps: Number(set.reps) }
-  const isEmpty = isCardio && !written.miles && !written.seconds
+  const isEmpty = isCardio && !written.distance && !written.seconds
   const showTally = !hasLoad && exercise.sets.every(each => !each.weight)
   const columns = showTally ? 'grid-cols-[2.5rem_1fr_3rem_5rem]' : 'grid-cols-[2.5rem_1fr_1fr_5rem]'
-  const note = isCardio ? pace(written) && `${pace(written)} per mile` : loadText(exercise.equipment, load)
+  const note = isCardio ? pace(written) && `${pace(written)} ${units.pace}` : loadText(exercise.equipment, load)
   const earlier = isCardio ? earlierCardio(workouts, exercise).slice(0, EARLIER) : []
   const field = name => ({ value: set[name], onChange: value => setSet(prev => ({ ...prev, [name]: value })) })
 
@@ -63,6 +65,7 @@ export default function LogExercise({ isSaved, draft, update, exercise, history,
 
   function handleSubmit(event) {
     event.preventDefault()
+    if (restTime) prepareSound()
     const sets = editing === null ? [...exercise.sets, written] : exercise.sets.with(editing, written)
     change({ sets }, editing === null ? { lastSetAt: Date.now() } : {})
     showNext(sets)
@@ -131,7 +134,7 @@ export default function LogExercise({ isSaved, draft, update, exercise, history,
         <div>
           <div className={`grid ${columns} gap-2 pb-1.5 text-sm text-pencil-dim border-b-2 border-pencil`} aria-hidden='true'>
             <span>Set</span>
-            <span>{showTally ? 'Tally' : 'Pounds'}</span>
+            <span className='first-letter:uppercase'>{showTally ? 'tally' : units.weightName}</span>
             <span>Reps</span>
             <span>Last time</span>
           </div>
@@ -166,12 +169,12 @@ export default function LogExercise({ isSaved, draft, update, exercise, history,
         <div className='flex justify-between items-center min-h-8'>
           <span className='font-semibold'>{editing === null ? `Set ${exercise.sets.length + 1}` : `Change set ${editing + 1}`}</span>
           {editing === null
-            ? !isSaved && draft.lastSetAt && <RestClock key={draft.lastSetAt} since={draft.lastSetAt} />
+            ? !isSaved && <RestClock since={draft.lastSetAt} restTime={restTime} onChange={onRestTime} />
             : <button type='button' className='button-plain text-correction' onClick={eraseSet}>Erase it</button>}
         </div>
         <div className='flex flex-wrap gap-2.5'>
           {hasLoad
-            ? <Stepper {...(isCardio ? { label: 'distance', unit: 'miles', step: .25 } : { label: 'weight', unit: 'lb', step: 5 })} {...field('load')} />
+            ? <Stepper {...(isCardio ? { label: 'distance', unit: units.distanceName, step: units.distanceStep } : { label: 'weight', unit: units.weight, step: units.weightStep })} {...field('load')} />
             : (
               <button type='button' className='flex-1 min-h-14 rounded-lg border-2 border-dashed border-pencil-dim font-semibold' onClick={() => setHasLoad(true)}>
                 {isCardio ? 'Add distance' : 'Add weight'}

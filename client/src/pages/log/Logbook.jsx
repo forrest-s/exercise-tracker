@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ExercisePicker from './ExercisePicker'
 import FinishForm from './FinishForm'
 import LogExercise from './LogExercise'
+import { useRest } from './rest'
 import { historyOf } from '../../lifts'
 import { useExercises, useWorkouts } from '../../queries'
 
@@ -9,6 +10,7 @@ import { useExercises, useWorkouts } from '../../queries'
 export default function Logbook({ savedId, draft, update, saving, onSave, onDiscard }) {
   // a saved workout opens on its overview
   const [isFinishing, setIsFinishing] = useState(Boolean(savedId))
+  const [restTime, changeRestTime] = useRest(savedId ? null : draft.lastSetAt)
   const workouts = useWorkouts()
   const exercises = useExercises()
 
@@ -74,6 +76,8 @@ export default function Logbook({ savedId, draft, update, saving, onSave, onDisc
       exercise={current}
       history={savedId ? historyOf(past, []) : history}
       workouts={past}
+      restTime={restTime}
+      onRestTime={changeRestTime}
       onFinish={() => setIsFinishing(true)}
     />
   )

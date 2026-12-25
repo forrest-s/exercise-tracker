@@ -1,5 +1,6 @@
 import { Tally } from './Picture'
 import { cardioText, isCardioSet } from '../lifts'
+import { units } from '../units'
 
 // more strokes than this are hard to read
 const MOST_STROKES = 15
@@ -18,7 +19,7 @@ export default function SetList({ sets }) {
 function SetText({ set }) {
   const { reps, weight } = set
   if (isCardioSet(set)) return cardioText(set)
-  if (weight > 0) return `${weight} lb × ${reps}`
+  if (weight > 0) return `${weight} ${units.weight} × ${reps}`
   if (reps > MOST_STROKES) return `${reps} reps`
   return <><Tally reps={reps} small className='h-6 w-auto' /><span aria-hidden='true'>{reps}</span></>
 }

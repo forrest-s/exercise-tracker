@@ -3,6 +3,7 @@ import Picture from '../components/Picture'
 import Screen from '../components/Screen'
 import { ErrorMessage } from '../components/QueryStatus'
 import { useUser } from '../context/UserContext'
+import { units } from '../units'
 
 export default function Auth() {
   const { signup, login, errMsg, resetAuthErr } = useUser()
@@ -30,7 +31,7 @@ export default function Auth() {
       top={
         <>
           <h1>Exercise Tracker</h1>
-          <Picture kind='barbell' weight={185} />
+          <Picture kind='barbell' weight={units.sample} />
           <p className='text-pencil-dim'>Write down every set, see what you lifted last time, and share workouts with others.</p>
         </>
       }

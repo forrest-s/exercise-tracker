@@ -31,7 +31,8 @@ export default function Layout() {
                 {label}
               </NavLink>
             ))}
-            <button className='hidden md:flex ml-auto button-plain text-pencil-dim' onClick={logout}>Log out</button>
+            <NavLink to='/settings' className={({ isActive }) => `hidden md:flex ml-auto button-plain ${isActive ? 'text-action' : 'text-pencil-dim'}`}>Settings</NavLink>
+            <button className='hidden md:flex button-plain text-pencil-dim' onClick={logout}>Log out</button>
           </div>
         </nav>
       )}

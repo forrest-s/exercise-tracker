@@ -2,7 +2,6 @@ import { Link } from 'react-router'
 import Picture from '../components/Picture'
 import RepeatButton from '../components/RepeatButton'
 import Screen from '../components/Screen'
-import ThemeSelect from '../components/ThemeSelect'
 import WorkoutEntry from '../components/WorkoutEntry'
 import { QueryStatus } from '../components/QueryStatus'
 import { useUser } from '../context/UserContext'
@@ -10,6 +9,7 @@ import { toDay, weekday, weekStart, shortDay } from '../dates'
 import { logPlace, readDraft } from '../draft'
 import { compareSets, describeSet, improvement, newestFirst, topSet } from '../lifts'
 import { useWorkouts } from '../queries'
+import { units } from '../units'
 
 const SHOWN = 5
 
@@ -46,7 +46,7 @@ export default function Home() {
         <>
           <div className='flex items-center gap-4 text-pencil-dim'>
             <span className='mr-auto wrap-anywhere'>{user.username}</span>
-            <ThemeSelect />
+            <Link to='/settings' className='button-plain shrink-0 md:hidden'>Settings</Link>
             <button className='button-plain shrink-0 md:hidden' onClick={logout}>Log out</button>
           </div>
           {highlight ? (
@@ -64,7 +64,7 @@ export default function Home() {
           ) : (
             <>
               <h1>{past.length ? 'Ready when you are' : 'Your first page is blank'}</h1>
-              <Picture kind='barbell' weight={45} />
+              <Picture kind='barbell' weight={units.bar} />
             </>
           )}
           <div className='flex flex-col md:flex-row md:items-center gap-x-6 gap-y-1'>

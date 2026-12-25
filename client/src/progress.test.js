@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { allProgress, axisTicks, progressOf } from './progress.js'
 
 const lift = (name, ...sets) => ({ name, sets: sets.map(([weight, reps]) => ({ weight, reps })) })
-const cardio = (name, ...sets) => ({ name, equipment: 'cardio', sets: sets.map(([miles, seconds]) => ({ miles, seconds })) })
+const cardio = (name, ...sets) => ({ name, equipment: 'cardio', sets: sets.map(([distance, seconds]) => ({ distance, seconds })) })
 const workout = (_id, date, ...exercises) => ({ _id, date, title: _id, exercises })
 const texts = ({ records }) => records.map(each => [each.text, each.session.id])
 

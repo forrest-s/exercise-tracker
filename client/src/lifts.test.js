@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cardioText, clock, describeSet, earlierCardio, historyOf, improvement, kindOf, lastTime, nextSet, pace, platesPerSide, topSet } from './lifts.js'
+import { systems } from './units.js'
 import { periodOf, weekStart } from './dates.js'
 
 const exercise = (name, ...sets) => ({ name, sets: sets.map(([weight, reps]) => ({ weight, reps })) })
@@ -12,6 +13,11 @@ test('plates per side', () => {
   assert.deepEqual(platesPerSide(45), { plates: [], rest: 0 })
   assert.deepEqual(platesPerSide(0), { plates: [], rest: 0 })
   assert.deepEqual(platesPerSide(52), { plates: [2.5], rest: 1 })
+})
+
+test('plates in kilograms', () => {
+  assert.deepEqual(platesPerSide(100, systems.metric), { plates: [25, 15], rest: 0 })
+  assert.deepEqual(platesPerSide(62.5, systems.metric), { plates: [20, 1.25], rest: 0 })
 })
 
 test('kinds are guessed from the name only when not saved', () => {
@@ -56,17 +62,17 @@ test('the next set follows last time until the user changes the weight', () => {
   assert.deepEqual(nextSet(doing(), undefined), { weight: 45, reps: 8 })
 })
 
-const cardio = (name, ...sets) => ({ name, equipment: 'cardio', sets: sets.map(([miles, seconds]) => ({ miles, seconds })) })
+const cardio = (name, ...sets) => ({ name, equipment: 'cardio', sets: sets.map(([distance, seconds]) => ({ distance, seconds })) })
 
 test('cardio is written as distance and time', () => {
   assert.equal(clock(1728), '28:48')
   assert.equal(clock(3900), '1:05:00')
   assert.equal(clock(5), '0:05')
-  assert.equal(cardioText({ miles: 3, seconds: 1728 }), '3 mi in 28:48')
-  assert.equal(cardioText({ miles: 0, seconds: 1200 }), '20 min')
-  assert.equal(cardioText({ miles: 2.5, seconds: 0 }), '2.5 mi')
-  assert.equal(pace({ miles: 3, seconds: 1728 }), '9:36')
-  assert.equal(pace({ miles: 0, seconds: 1728 }), null)
+  assert.equal(cardioText({ distance: 3, seconds: 1728 }), '3 mi in 28:48')
+  assert.equal(cardioText({ distance: 0, seconds: 1200 }), '20 min')
+  assert.equal(cardioText({ distance: 2.5, seconds: 0 }), '2.5 mi')
+  assert.equal(pace({ distance: 3, seconds: 1728 }), '9:36')
+  assert.equal(pace({ distance: 0, seconds: 1728 }), null)
 })
 
 test('a weighted lift stands for a mixed workout, then the longest cardio', () => {
@@ -87,12 +93,12 @@ test('cardio improves by distance, or by time without one', () => {
 test('cardio starts from last time, unless it was logged as a lift', () => {
   const now = { name: 'Run', equipment: 'cardio', sets: [] }
   const past = [workout('1', '2026-12-14', cardio('run', [3, 1728])), workout('2', '2026-12-10', cardio('Run', [2, 1200]))]
-  assert.deepEqual(nextSet(now, lastTime(historyOf(past, []), now)), { miles: 3, seconds: 1728 })
-  assert.deepEqual(earlierCardio(past, now).map(each => [each.date, each.miles]), [['2026-12-14', 3], ['2026-12-10', 2]])
+  assert.deepEqual(nextSet(now, lastTime(historyOf(past, []), now)), { distance: 3, seconds: 1728 })
+  assert.deepEqual(earlierCardio(past, now).map(each => [each.date, each.distance]), [['2026-12-14', 3], ['2026-12-10', 2]])
   const old = historyOf([workout('1', '2022-03-01', exercise('Run', [0, 30]))], [])
   assert.equal(lastTime(old, now), undefined)
-  assert.deepEqual(nextSet(now, undefined), { miles: 1, seconds: 600 })
-  assert.deepEqual(nextSet({ ...now, name: 'Boxing' }, undefined), { miles: 0, seconds: 600 })
+  assert.deepEqual(nextSet(now, undefined), { distance: 1, seconds: 600 })
+  assert.deepEqual(nextSet({ ...now, name: 'Boxing' }, undefined), { distance: 0, seconds: 600 })
 })
 
 test('weeks start on Monday', () => {

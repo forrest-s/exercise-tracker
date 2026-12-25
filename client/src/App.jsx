@@ -12,6 +12,7 @@ import Community from './pages/Community'
 import Question from './pages/Question'
 import SharedWorkouts from './pages/SharedWorkouts'
 import YourPosts from './pages/YourPosts'
+import Settings from './pages/Settings'
 import NotFound from './pages/NotFound'
 import { useUser } from './context/UserContext'
 
@@ -37,6 +38,7 @@ export default function App() {
           <Route path='workouts/:workoutId/edit' element={<EditWorkout />} />
           <Route path='progress' element={<Progress />} />
           <Route path='progress/exercise' element={<ExerciseProgress />} />
+          <Route path='settings' element={<Settings />} />
           <Route path='community' element={<Community />} />
           <Route path='community/shared' element={<SharedWorkouts />} />
           <Route path='community/yours' element={<YourPosts />} />

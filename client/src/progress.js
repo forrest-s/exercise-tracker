@@ -1,7 +1,8 @@
 import { cardioText, clock, historyOf, isCardioSet, isSameExercise, kindOf, newestFirst, shortSet, timeText, topSet } from './lifts.js'
+import { units } from './units.js'
 
 const sum = (sets, of) => sets.reduce((total, set) => total + of(set), 0)
-const pounds = value => `${Math.round(value).toLocaleString('en-US')} lb`
+const weightText = (value, decimals = 0) => `${value.toLocaleString('en-US', { maximumFractionDigits: decimals })} ${units.weight}`
 const reps = value => `${value} ${value === 1 ? 'rep' : 'reps'}`
 const round = value => Math.round(value * 100) / 100
 
@@ -14,28 +15,28 @@ const oneRepMax = ({ weight, reps }) => {
   return reps === 1 ? weight : weight * (1 + reps / 30)
 }
 
-const totals = ({ sets }) => ({ miles: round(sum(sets, set => set.miles)), seconds: sum(sets, set => set.seconds) })
+const totals = ({ sets }) => ({ distance: round(sum(sets, set => set.distance)), seconds: sum(sets, set => set.seconds) })
 function averagePace({ sets }) {
-  const both = totals({ sets: sets.filter(set => set.miles > 0 && set.seconds > 0) })
-  return both.miles && both.seconds / both.miles
+  const both = totals({ sets: sets.filter(set => set.distance > 0 && set.seconds > 0) })
+  return both.distance && both.seconds / both.distance
 }
 
 // What can be charted. of gives the number for one workout, 0 when it has none. smallest is the
 // smallest useful step on the axis, and record describes the workout that did best
 const weightMeasures = [
   {
-    key: 'weight', label: 'Heaviest', recordLabel: 'Heaviest set', smallest: 1, format: pounds,
+    key: 'weight', label: 'Heaviest', recordLabel: 'Heaviest set', smallest: 1, format: value => weightText(value, 1),
     of: session => heaviestSet(session).weight,
     tie: session => heaviestSet(session).reps,
-    record: session => `${heaviestSet(session).weight} lb × ${heaviestSet(session).reps}`
+    record: session => `${heaviestSet(session).weight} ${units.weight} × ${heaviestSet(session).reps}`
   },
   {
-    key: 'max', label: 'One-rep max', recordLabel: 'Best estimated one-rep max', smallest: 1, format: pounds,
+    key: 'max', label: 'One-rep max', recordLabel: 'Best estimated one-rep max', smallest: 1, format: value => weightText(value),
     note: `Estimated from your best set of ${MOST_REPS} reps or fewer.`,
     of: ({ sets }) => Math.max(0, ...sets.map(oneRepMax))
   },
   {
-    key: 'volume', label: 'Total lifted', recordLabel: 'Most lifted in one workout', smallest: 1, format: pounds,
+    key: 'volume', label: 'Total lifted', recordLabel: 'Most lifted in one workout', smallest: 1, format: value => weightText(value),
     note: 'Weight times reps, added up over all sets.',
     of: ({ sets }) => sum(sets, set => set.weight * set.reps)
   }
@@ -52,8 +53,8 @@ const repMeasures = [
 ]
 const cardioMeasures = [
   {
-    key: 'distance', label: 'Distance', recordLabel: 'Farthest', smallest: .1, format: value => `${round(value)} mi`,
-    of: session => totals(session).miles,
+    key: 'distance', label: 'Distance', recordLabel: 'Farthest', smallest: .1, format: value => `${round(value)} ${units.distance}`,
+    of: session => totals(session).distance,
     record: session => cardioText(totals(session))
   },
   {
@@ -62,10 +63,10 @@ const cardioMeasures = [
   },
   {
     key: 'pace', label: 'Pace', recordLabel: 'Fastest pace', smallest: 5, isTime: true, isLowerBetter: true,
-    format: value => `${clock(value)} per mile`,
+    format: value => `${clock(value)} ${units.pace}`,
     note: 'Lower is faster.',
     of: averagePace,
-    record: session => `${clock(averagePace(session))} per mile over ${totals(session).miles} mi`
+    record: session => `${clock(averagePace(session))} ${units.pace} over ${totals(session).distance} ${units.distance}`
   }
 ]
 
@@ -96,8 +97,8 @@ export function progressOf(workouts, name) {
       ...each,
       sets: each.sets
         .filter(set => isCardioSet(set) === isCardio)
-        .map(set => isCardio ? { miles: set.miles || 0, seconds: set.seconds } : { weight: set.weight || 0, reps: set.reps || 0 })
-        .filter(set => isCardio ? set.miles || set.seconds : set.reps)
+        .map(set => isCardio ? { distance: set.distance || 0, seconds: set.seconds } : { weight: set.weight || 0, reps: set.reps || 0 })
+        .filter(set => isCardio ? set.distance || set.seconds : set.reps)
     }))
     .filter(each => each.sets.length)
   if (!sessions.length) return null

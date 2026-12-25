@@ -3,16 +3,23 @@ import axios from 'axios'
 import userAxios from './api'
 import { toDay } from './dates'
 import { kindOf } from './lifts'
+import { loadExercise, storeExercise } from './units'
 
 const get = url => userAxios.get(url).then(res => res.data)
 
 // dates come from the api as full timestamps, the app only uses the day
-const withDay = workout => ({ ...workout, date: workout.date.slice(0, 10) })
-const allWithDay = workouts => workouts.map(withDay)
-const sharedWithDay = shared => shared.map(each => ({ ...each, sharedWorkout: withDay(each.sharedWorkout) }))
+const loadWorkout = workout => ({
+  ...workout,
+  date: workout.date.slice(0, 10),
+  exercises: workout.exercises.map(each => loadExercise(each))
+})
+const storeWorkout = workout => ({ ...workout, exercises: workout.exercises.map(each => storeExercise(each)) })
+const loadWorkouts = workouts => workouts.map(loadWorkout)
+const loadShared = shared => shared.map(each => ({ ...each, sharedWorkout: loadWorkout(each.sharedWorkout) }))
+const loadExercises = exercises => exercises.map(each => loadExercise(each))
 
 export const useWorkouts = () =>
-  useQuery({ queryKey: ['workouts'], queryFn: () => get('/api/workout'), select: allWithDay })
+  useQuery({ queryKey: ['workouts'], queryFn: () => get('/api/workout'), select: loadWorkouts })
 // without the ones planned for a later day
 export function usePastWorkouts() {
   const query = useWorkouts()
@@ -20,11 +27,11 @@ export function usePastWorkouts() {
   return { ...query, data: query.data?.filter(each => each.date <= today) }
 }
 export const useWorkout = id =>
-  useQuery({ queryKey: ['workout', id], queryFn: () => get(`/api/workout/${id}`), select: withDay })
+  useQuery({ queryKey: ['workout', id], queryFn: () => get(`/api/workout/${id}`), select: loadWorkout })
 export const useSharedWorkouts = () =>
-  useQuery({ queryKey: ['shared'], queryFn: () => get('/api/workout/shared'), select: sharedWithDay })
+  useQuery({ queryKey: ['shared'], queryFn: () => get('/api/workout/shared'), select: loadShared })
 export const useExercises = () =>
-  useQuery({ queryKey: ['exercises'], queryFn: () => get('/api/exercise') })
+  useQuery({ queryKey: ['exercises'], queryFn: () => get('/api/exercise'), select: loadExercises })
 export const useQuestions = () =>
   useQuery({ queryKey: ['questions'], queryFn: () => get('/api/forum') })
 export const useQuestion = id =>
@@ -83,10 +90,10 @@ function useChange(mutationFn, names) {
 }
 
 export const useAddWorkout = () =>
-  useChange(workout => userAxios.post('/api/workout', workout), ['workouts', 'exercises'])
+  useChange(workout => userAxios.post('/api/workout', storeWorkout(workout)), ['workouts', 'exercises'])
 export const useUpdateWorkout = () =>
   useChange(
-    ({ id, ...workout }) => userAxios.put(`/api/workout/${id}`, workout),
+    ({ id, ...workout }) => userAxios.put(`/api/workout/${id}`, storeWorkout(workout)),
     ['workout', 'workouts', 'shared', 'exercises']
   )
 export const useDeleteWorkout = () =>
