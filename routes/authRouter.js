@@ -3,6 +3,7 @@ const { rateLimit, ipKeyGenerator } = require('express-rate-limit')
 const authRouter = express.Router()
 const User = require('../models/user.js')
 const { signToken } = require('../lib/auth')
+const { demoLogin } = require('../lib/demo')
 const { httpError } = require('../lib/http')
 const { parse, signupBody, loginBody } = require('../lib/validation')
 
@@ -54,6 +55,11 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
   const isMatch = user && await user.checkPassword(password)
   if (!isMatch) throw httpError(403, 'Username or Password are incorrect')
   return res.status(200).send({ token: signToken(user), user: user.withoutPassword() })
+})
+
+// Look around as a sample user, without an account
+authRouter.post('/demo', async (req, res) => {
+  return res.status(200).send(await demoLogin())
 })
 
 module.exports = authRouter

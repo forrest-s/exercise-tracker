@@ -1,48 +1,87 @@
 # Exercise Tracker
 
-Log workouts, share them, and ask the community questions. Built with MongoDB, Express, React and Node.
+A workout logbook. Write down every set, see what you lifted last time, and share workouts with others.
 
-## Run locally
+**Try it:** https://exercise-tracker-vbmc.onrender.com. Choose **Try the demo** to look around without an account. The
+first visit can take about a minute while the server wakes up.
 
-You need Node 24 and a MongoDB database.
+<p>
+  <img src="docs/home.png" width="240" alt="Home page with the best lift of the week drawn as a loaded barbell, and the latest workouts">
+  <img src="docs/log.png" width="240" alt="Logging barbell squats, with each set next to the one from last time">
+  <img src="docs/progress.png" width="240" alt="Chart of the heaviest barbell squat over nine weeks">
+</p>
+
+## Features
+
+- **Logging:** write down sets one by one next to what you did last time, with a drawing of the plates to load
+- **Cardio:** distance, time and pace
+- **Faster starts:** repeat an earlier workout, or start one from a template
+- **Progress:** charts and personal records for every exercise
+- **Community:** share workouts, and ask and answer questions
+- **Exercise list:** search almost 1,000 exercises by name or muscle group
+- **Rest timer**, pounds or kilograms, and light and dark themes
+- **Installable:** add it to a phone's home screen, and open it without a connection
+
+## Built with
+
+- **Client:** React, React Router, TanStack Query, Tailwind CSS, Vite
+- **Server:** Node, Express, MongoDB with Mongoose, Zod
+- **Tests:** Node's test runner, on GitHub Actions for every pull request
+
+## Run it locally
+
+You need [Node 24](https://nodejs.org).
+
+### Quick look, without a database
+
+```
+npm install
+npm run build
+npm run local
+```
+
+Open http://localhost:9000 and choose **Try the demo**, or log in as one of the sample users it lists to save things
+too. It comes with their workouts, questions and the exercise list. The database is temporary, so everything is gone
+when it stops.
+
+### Development
+
+You also need a MongoDB database.
 
 1. Copy `.env.example` to `.env` and fill it in.
-2. `npm install`, then `npm start` to run the API on port 9000.
-3. In another terminal, `cd client`, `npm install`, then `npm start` to run the client on port 3000.
+2. Run `npm install`, then `npm run import-exercises` to fill the exercise list.
+3. Run `npm start` for the API on port 9000. Restart it after changing server code.
+4. In another terminal, run `npm install --prefix client`, then `npm start --prefix client`.
+5. Open http://localhost:3000.
 
-`npm test` runs the API tests. They use a temporary MongoDB, downloaded on the first run.
-`npm test --prefix client` tests the lifting math, such as plates per side and personal records.
+## Commands
 
-To try the built app without a database of your own, run `npm run build` and then `npm run local`. It uses a
-temporary database with sample users and the exercise list, and everything is gone when it stops.
+| Command | What it does |
+|---|---|
+| `npm start` | Runs the server, which also serves the built client |
+| `npm run build` | Installs the client's packages and builds it |
+| `npm run local` | Runs the built app with a temporary database and sample data |
+| `npm test` | Tests the API and scripts, with a temporary database that is downloaded the first time |
+| `npm test --prefix client` | Tests the client's calculations, such as plates per side and records |
+| `npm run lint --prefix client` | Checks the client code |
 
-## Exercise list
+These work on the database in `MONGODB_URI`, and print its name first:
 
-`npm run import-exercises` downloads the exercises people can pick from [wger](https://wger.de) into the database
-in `MONGODB_URI`. The picker is empty until you run it once. Run it again to update the list: exercises without an
-`id`, which you added yourself, are kept, but changes to the ones from wger are overwritten.
+| Command | What it does |
+|---|---|
+| `npm run import-exercises` | Fills or updates the exercise list |
+| `npm run sample-data` | Adds five made-up users with workouts and questions, and shows their password once |
+| `npm run sample-data -- remove` | Removes them, everything they posted, and all answers to their questions |
+| `npm run unused-accounts` | Lists accounts that never saved, posted or liked anything. It changes nothing |
 
-The exercises are made by wger's contributors and shared under
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and
-[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The import keeps only the English name, the muscle
-group and the equipment.
+To use another database than the one in `.env`, such as the live one, set `MONGODB_URI` in the terminal first. In
+PowerShell:
 
-## Sample data
+```powershell
+$env:MONGODB_URI = Read-Host "MONGODB_URI"
+```
 
-`npm run sample-data` adds five made-up users with workouts, questions and answers to the database in
-`MONGODB_URI`, and shows their password. `npm run sample-data -- remove` removes them again, along with any
-answers to their questions. The content is in `scripts/sample-content.js`.
-
-## Unused accounts
-
-`npm run unused-accounts` lists the accounts in `MONGODB_URI` that never saved, posted or liked anything, with the
-time they signed up in UTC. It only reads. Some can be real people who haven't started yet.
-
-## Installing and offline use
-
-`client/service-worker.js` lets the built app open without a connection and show the data it loaded last.
-Saving needs a connection. It isn't used by the development server on port 3000. Browsers only allow it on
-https and on localhost.
+Close that terminal afterward, so later commands don't use that database.
 
 ## Deploy on Render
 
@@ -52,6 +91,39 @@ https and on localhost.
 | Start command | `npm start` |
 | Environment variables | `MONGODB_URI`, `SECRET` |
 
-The server exits at startup if either variable is missing or the database can't be reached.
-Render reads the Node version from `engines` in `package.json`; a `NODE_VERSION` variable overrides it.
-Changing `SECRET` signs everyone out.
+- Run `npm run import-exercises` on the live database once, or there are no exercises to pick.
+- Run `npm run sample-data` on it too, for the demo. Without the sample users, the demo button only shows a message.
+- `SECRET` signs the login tokens. Use a long random value. Changing it signs everyone out.
+- The server stops at startup if a variable is missing or it can't reach the database.
+- The Node version comes from `engines` in `package.json`, unless `NODE_VERSION` is set on Render.
+
+## Where things are
+
+| Path | What is in it |
+|---|---|
+| `client/src/pages` | One file per page |
+| `client/src` | Calculations, units, themes and API calls |
+| `client/service-worker.js` | Opens the app offline and keeps the data it loaded last. Saving needs a connection |
+| `routes`, `models`, `lib` | The API, database models, and shared code such as validation |
+| `scripts` | The commands above, and the sample data |
+| `test` | API and script tests |
+
+Weights and distances are always stored in pounds and miles, and converted in the client.
+
+The service worker is only in the built app, not in the development server on port 3000.
+
+## The demo
+
+**Try the demo** logs in as the sample user `mayalifts`, without a password. The server refuses every change from a demo
+login (`lib/demo.js`). Each demo login also moves the sample workouts forward, so the latest one was always yesterday.
+Posts by sample users are labeled in the community.
+
+## Exercise data
+
+The exercises come from [wger](https://wger.de) and its contributors, shared under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The import keeps only the English name, muscle
+group and equipment.
+
+Importing again overwrites changes to the exercises from wger. Exercises you add to the `catalog-exercises`
+collection without an `id` are kept.

@@ -6,7 +6,7 @@ import { useUser } from '../context/UserContext'
 import { units } from '../units'
 
 export default function Auth() {
-  const { signup, login, errMsg, resetAuthErr } = useUser()
+  const { signup, login, demo, errMsg, resetAuthErr } = useUser()
   const [isLogin, setIsLogin] = useState(false)
   const [inputs, setInputs] = useState({ username: '', password: '', referral: '' })
 
@@ -70,6 +70,10 @@ export default function Auth() {
         <button type='button' className='button-plain text-action justify-center' onClick={toggleForm}>
           {isLogin ? 'New here? Create an account' : 'Already have an account? Log in'}
         </button>
+        <div className='pt-5 border-t border-pencil-dim flex flex-col gap-3'>
+          <p>Just looking? See a logbook with ten weeks of workouts. You don’t need an account.</p>
+          <button type='button' className='button border-2 border-action text-action' onClick={demo}>Try the demo</button>
+        </div>
       </form>
     </Screen>
   )

@@ -10,6 +10,7 @@ const Shared = require('../models/sharedWorkout')
 const Template = require('../models/template')
 const User = require('../models/user')
 const Workout = require('../models/workout')
+const { sampleId } = require('../client/src/samples.js')
 const { runOnDatabase } = require('./run')
 const { people, questions } = require('./sample-content')
 
@@ -17,7 +18,7 @@ const DAY = 24 * 60 * 60 * 1000
 const categoryIds = { abs: 10, arms: 8, back: 12, calves: 14, chest: 11, legs: 9, shoulders: 13, cardio: 15 }
 
 // fixed ids, so removing can never match a real user who picked the same name
-const userId = index => new mongoose.Types.ObjectId(`5a4d504c45000000000000${String(index + 1).padStart(2, '0')}`)
+const userId = index => new mongoose.Types.ObjectId(sampleId(index))
 const users = people.map(({ username }, index) => ({ _id: userId(index), username }))
 const sampleIds = users.map(each => each._id)
 const byName = Object.fromEntries(users.map(each => [each.username, each]))

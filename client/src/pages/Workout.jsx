@@ -10,6 +10,7 @@ import { useUser } from '../context/UserContext'
 import { longDay } from '../dates'
 import { draftExercise, editPlace, readDraft } from '../draft'
 import { describeSet, topSet } from '../lifts'
+import { authorOf } from '../samples'
 import { useDeleteWorkout, useSetShared, useWorkout } from '../queries'
 
 export default function Workout() {
@@ -22,7 +23,7 @@ export default function Workout() {
 
   if (!query.data) return <Screen top={<h1>Workout</h1>}><QueryStatus query={query} /></Screen>
 
-  const { title, date, duration, warmUp, exercises, username, shared: { isShared } } = query.data
+  const { title, date, duration, warmUp, exercises, shared: { isShared } } = query.data
   const isMine = query.data.user === user._id
   const top = topSet(query.data)
   const template = {
@@ -40,7 +41,7 @@ export default function Workout() {
             <h1 className='wrap-anywhere'>{title}</h1>
             <p className='mt-2 text-pencil-dim'>
               {longDay(date)}, {duration} min{warmUp && ', warmed up'}
-              {!isMine && <><br />By {username}</>}
+              {!isMine && <><br />By {authorOf(query.data)}</>}
             </p>
           </div>
           {top && (

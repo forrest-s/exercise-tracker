@@ -41,6 +41,7 @@ export default function UserProvider({ children }) {
     errMsg,
     signup: credentials => authenticate('/auth/signup', credentials),
     login: credentials => authenticate('/auth/login', credentials),
+    demo: () => authenticate('/auth/demo'),
     logout,
     resetAuthErr: () => setErrMsg('')
   }

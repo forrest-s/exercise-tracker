@@ -5,6 +5,7 @@ import Screen from '../components/Screen'
 import { ErrorMessage, QueryStatus } from '../components/QueryStatus'
 import { count, topicOf } from '../components/questionText'
 import { useUser } from '../context/UserContext'
+import { authorOf } from '../samples'
 import { useAddComment, useLikeComment, useLikeQuestion, useQuestion, useQuestionComments } from '../queries'
 
 function AnswerForm({ questionId }) {
@@ -47,7 +48,7 @@ export default function Question() {
         <>
           {back}
           <h1 className='wrap-anywhere leading-tight!'>{question.question}</h1>
-          <p className='text-pencil-dim'><span className='capitalize'>{topicOf(question)}</span>, asked by {question.username}</p>
+          <p className='text-pencil-dim'><span className='capitalize'>{topicOf(question)}</span>, asked by {authorOf(question)}</p>
         </>
       }
     >
@@ -62,7 +63,7 @@ export default function Question() {
           <li key={each._id} className='ruled py-3 flex justify-between items-start gap-3'>
             <div className='min-w-0'>
               <p className='text-lg wrap-anywhere whitespace-pre-line'>{each.comment}</p>
-              <p className='text-pencil-dim'>{each.username}</p>
+              <p className='text-pencil-dim'>{authorOf(each)}</p>
             </div>
             <LikeButton
               label={`Agree with ${each.username}`}
