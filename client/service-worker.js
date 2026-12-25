@@ -60,13 +60,12 @@ async function getData(event) {
 self.addEventListener('fetch', event => {
   const { request } = event
   if (request.method !== 'GET') return
-  const { origin, pathname, hostname } = new URL(request.url)
+  const { origin, pathname } = new URL(request.url)
   const isOurs = origin === self.location.origin
 
   if (request.mode === 'navigate' && isOurs) event.respondWith(getPage(request))
   else if (isOurs && files.includes(pathname)) {
     event.respondWith(caches.match(pathname, { cacheName: APP }).then(saved => saved || fetch(request)))
   }
-  // hostname is the exercise catalog
-  else if ((isOurs && pathname.startsWith('/api/')) || hostname === 'wger.de') event.respondWith(getData(event))
+  else if (isOurs && pathname.startsWith('/api/')) event.respondWith(getData(event))
 })

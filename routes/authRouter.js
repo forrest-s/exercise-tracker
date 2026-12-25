@@ -6,6 +6,10 @@ const { signToken } = require('../lib/auth')
 const { httpError } = require('../lib/http')
 const { parse, signupBody, loginBody } = require('../lib/validation')
 
+// Render is behind Cloudflare, which puts the visitor's address in this header and replaces a faked one.
+// req.ip can be the address of a proxy, which many visitors share
+const addressOf = req => ipKeyGenerator(req.get('CF-Connecting-IP') || req.ip)
+
 // limits password guessing: 10 failed logins per username and address every 15 minutes
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -13,12 +17,25 @@ const loginLimiter = rateLimit({
   skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: req => `${ipKeyGenerator(req.ip)}|${String(req.body?.username).toLowerCase()}`,
+  keyGenerator: req => `${addressOf(req)}|${String(req.body?.username).toLowerCase()}`,
   message: { errMsg: 'Too many login attempts. Try again in 15 minutes.' }
 })
 
+// limits bots: 5 new accounts per address every hour. Failed signups, like a name that is taken, don't count
+const signupLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  skipFailedRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: addressOf,
+  message: { errMsg: 'Too many new accounts from your network. Try again in an hour.' }
+})
+
 // Signup
-authRouter.post('/signup', async (req, res) => {
+authRouter.post('/signup', signupLimiter, async (req, res) => {
+  // people can't see this field, but simple bots fill in everything
+  if (req.body?.referral) throw httpError(400, 'Your browser filled in a hidden field. Reload the page and type your details in.')
   const { username, password } = parse(signupBody, req.body)
   const taken = httpError(403, 'That username is already taken')
   if (await User.exists({ username })) throw taken

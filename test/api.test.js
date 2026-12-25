@@ -11,21 +11,24 @@ const User = require('../models/user')
 const Workout = require('../models/workout')
 const Shared = require('../models/sharedWorkout')
 const Comment = require('../models/questionComment')
+const CatalogExercise = require('../models/catalogExercise')
 
 const PASSWORD = 'correct horse'
 let mongo, server, base, ann, bob
 
-async function call(method, path, { token, body } = {}) {
+async function call(method, path, { token, body, address } = {}) {
   const res = await fetch(base + path, {
     method,
-    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }), ...(address && { 'CF-Connecting-IP': address }) },
     body: body && JSON.stringify(body)
   })
   return { status: res.status, body: await res.json() }
 }
 
+// each from its own address, because new accounts are limited per address
+let signups = 0
 async function signup(username) {
-  const res = await call('POST', '/auth/signup', { body: { username, password: PASSWORD } })
+  const res = await call('POST', '/auth/signup', { address: `10.0.0.${++signups}`, body: { username, password: PASSWORD } })
   assert.equal(res.status, 201)
   return { token: res.body.token, id: res.body.user._id }
 }
@@ -77,6 +80,22 @@ test('signup ignores isAdmin and rejects bad input', async () => {
   assert.equal(await signupStatus(undefined), 400)
   assert.equal(await signupStatus({ username: { $ne: null }, password: PASSWORD }), 400)
   assert.equal(await signupStatus({ username: 'Ann', password: PASSWORD }), 403)
+})
+
+test('an address can only make 5 accounts, and failed signups don\'t count', async () => {
+  const attempt = async (username, address, password = PASSWORD) =>
+    (await call('POST', '/auth/signup', { address, body: { username, password } })).status
+  for (let i = 0; i < 6; i++) assert.equal(await attempt('ann', '192.0.2.1'), 403)
+  for (let i = 0; i < 5; i++) assert.equal(await attempt(`crowd${i}`, '192.0.2.1'), 201)
+  assert.equal(await attempt('crowd5', '192.0.2.1'), 429)
+  assert.equal(await attempt('crowd5', '192.0.2.2'), 201)
+})
+
+test('a signup with the hidden field filled in is refused', async () => {
+  const body = { username: 'robot', password: PASSWORD }
+  assert.equal((await call('POST', '/auth/signup', { address: '192.0.2.3', body: { ...body, referral: 'x' } })).status, 400)
+  assert.equal(await User.exists({ username: 'robot' }), null)
+  assert.equal((await call('POST', '/auth/signup', { address: '192.0.2.3', body: { ...body, referral: '' } })).status, 201)
 })
 
 test('login is blocked after 10 failures for that user only', async () => {
@@ -310,4 +329,19 @@ test('templates belong to one user', async () => {
   assert.equal((await call('PUT', '/api/template/nope', { ...ann, body })).status, 400)
   assert.equal((await call('DELETE', path, ann)).status, 200)
   assert.deepEqual((await call('GET', '/api/template', ann)).body, [])
+})
+
+test('the exercise list needs a login and is sorted by name', async () => {
+  const category = { title: 'back', id: 12 }
+  await CatalogExercise.create([
+    { id: 'b', name: 'Row', category, equipment: 'barbell' },
+    { id: 'a', name: 'deadlift', category, equipment: 'barbell' }
+  ])
+  assert.equal((await call('GET', '/api/catalog')).status, 401)
+  const { status, body } = await call('GET', '/api/catalog', ann)
+  assert.equal(status, 200)
+  assert.deepEqual(body, [
+    { id: 'a', name: 'deadlift', category, equipment: 'barbell' },
+    { id: 'b', name: 'Row', category, equipment: 'barbell' }
+  ])
 })
