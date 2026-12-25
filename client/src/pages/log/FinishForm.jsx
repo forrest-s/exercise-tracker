@@ -88,6 +88,7 @@ export default function FinishForm({ isSaved, draft, update, saving, onOpen, onB
           I warmed up
         </label>
         <ErrorMessage error={saving.error} />
+        {!isSaved && saving.error && <p>Your sets are kept on this device until you save or discard them.</p>}
         <button className='button button-action min-h-14' disabled={(!isSaved && !done.length) || saving.isPending}>{isSaved ? 'Save changes' : 'Save workout'}</button>
       </form>
       <ConfirmButton

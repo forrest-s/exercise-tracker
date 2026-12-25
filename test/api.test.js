@@ -287,3 +287,27 @@ test('ids that are missing or malformed return an error instead of crashing', as
   assert.equal((await call('POST', `/api/forum/${missing}`, { ...ann, body: { comment: 'hi' } })).status, 404)
   assert.equal((await call('GET', '/api/nothing', ann)).status, 404)
 })
+
+test('templates belong to one user', async () => {
+  const body = { name: 'Push', exercises: [{ name: 'Bench Press', equipment: 'barbell', category: { title: 'chest', id: 11 } }] }
+  const made = await call('POST', '/api/template', { ...ann, body })
+  assert.equal(made.status, 201)
+  assert.deepEqual(made.body.exercises, body.exercises)
+  const path = `/api/template/${made.body._id}`
+  const changed = { name: 'Push day', exercises: [{ name: 'Dip', equipment: 'bodyweight' }, ...body.exercises] }
+
+  assert.deepEqual((await call('GET', '/api/template', bob)).body, [])
+  assert.equal((await call('PUT', path, { ...bob, body: changed })).status, 404)
+  assert.equal((await call('DELETE', path, bob)).status, 404)
+  assert.equal((await call('GET', '/api/template')).status, 401)
+
+  assert.equal((await call('PUT', path, { ...ann, body: changed })).status, 200)
+  const [template] = (await call('GET', '/api/template', ann)).body
+  assert.deepEqual([template.name, template.exercises.map(each => each.name)], ['Push day', ['Dip', 'Bench Press']])
+
+  assert.equal((await call('POST', '/api/template', { ...ann, body: { ...body, exercises: [] } })).status, 400)
+  assert.equal((await call('POST', '/api/template', { ...ann, body: { ...body, exercises: [{ name: 'Dip' }] } })).status, 400)
+  assert.equal((await call('PUT', '/api/template/nope', { ...ann, body })).status, 400)
+  assert.equal((await call('DELETE', path, ann)).status, 200)
+  assert.deepEqual((await call('GET', '/api/template', ann)).body, [])
+})

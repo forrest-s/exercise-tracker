@@ -30,7 +30,7 @@ function caption({ workout, top }, workouts, isThisWeek) {
 }
 
 export default function Home() {
-  const { user, logout } = useUser()
+  const { user } = useUser()
   const query = useWorkouts()
   const today = toDay(new Date())
   const isLogging = readDraft(logPlace(user._id))?.exercises.length > 0
@@ -44,11 +44,7 @@ export default function Home() {
     <Screen
       top={
         <>
-          <div className='flex items-center gap-4 text-pencil-dim'>
-            <span className='mr-auto wrap-anywhere'>{user.username}</span>
-            <Link to='/settings' className='button-plain shrink-0 md:hidden'>Settings</Link>
-            <button className='button-plain shrink-0 md:hidden' onClick={logout}>Log out</button>
-          </div>
+          <p className='text-pencil-dim wrap-anywhere'>{user.username}</p>
           {highlight ? (
             <>
               <div className='flex justify-between items-end gap-4'>
@@ -72,6 +68,7 @@ export default function Home() {
             {!isLogging && latest && (
               <RepeatButton workout={latest} userId={user._id} label={`Repeat ${latest.title}`} className='button-plain text-action justify-center wrap-anywhere' />
             )}
+            {!isLogging && <Link to='/templates' className='button-plain text-action justify-center'>Use a template</Link>}
           </div>
         </>
       }

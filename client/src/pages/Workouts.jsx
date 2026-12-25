@@ -27,7 +27,10 @@ export default function Workouts() {
     <Screen
       top={
         <>
-          <h1>Workouts</h1>
+          <div className='flex justify-between items-center gap-4'>
+            <h1>Workouts</h1>
+            <Link to='/templates' className='button-plain text-action'>Templates</Link>
+          </div>
           <FilterTabs label='Show' options={options} value={filter} onChange={setFilter} />
         </>
       }

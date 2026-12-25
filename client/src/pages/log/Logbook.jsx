@@ -63,6 +63,7 @@ export default function Logbook({ savedId, draft, update, saving, onSave, onDisc
         historyQuery={workouts.data ? exercises : workouts}
         onPick={addExercise}
         onBack={backFromPicker()}
+        hasTemplates={!savedId && !draft.exercises.length}
       />
     )
   }

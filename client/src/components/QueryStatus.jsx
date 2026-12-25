@@ -8,5 +8,8 @@ export function ErrorMessage({ error, text }) {
 
 // what to show while a query has no data
 export function QueryStatus({ query }) {
-  return query.error ? <ErrorMessage error={query.error} /> : <p role='status'>Loading…</p>
+  if (query.error) return <ErrorMessage error={query.error} />
+  // it asked once, and tries again with a connection
+  const isOffline = query.fetchStatus === 'paused'
+  return <p role='status'>{isOffline ? 'You’re offline. This loads when you have a connection.' : 'Loading…'}</p>
 }

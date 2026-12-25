@@ -32,6 +32,12 @@ export const useSharedWorkouts = () =>
   useQuery({ queryKey: ['shared'], queryFn: () => get('/api/workout/shared'), select: loadShared })
 export const useExercises = () =>
   useQuery({ queryKey: ['exercises'], queryFn: () => get('/api/exercise'), select: loadExercises })
+export const useTemplates = () =>
+  useQuery({
+    queryKey: ['templates'],
+    queryFn: () => get('/api/template'),
+    select: templates => templates.toSorted((a, b) => a.name.localeCompare(b.name))
+  })
 export const useQuestions = () =>
   useQuery({ queryKey: ['questions'], queryFn: () => get('/api/forum') })
 export const useQuestion = id =>
@@ -107,6 +113,14 @@ export const useSetShared = () =>
   )
 export const useLikeShared = () =>
   useChange(id => userAxios.put(`/api/workout/shared/${id}`), ['shared'])
+// a new template when there is no id
+export const useSaveTemplate = () =>
+  useChange(
+    ({ id, ...template }) => id ? userAxios.put(`/api/template/${id}`, template) : userAxios.post('/api/template', template),
+    ['templates']
+  )
+export const useDeleteTemplate = () =>
+  useChange(id => userAxios.delete(`/api/template/${id}`), ['templates'])
 export const useAddQuestion = () =>
   useChange(question => userAxios.post('/api/forum', question), ['questions'])
 export const useLikeQuestion = () =>

@@ -30,7 +30,7 @@ export default function Auth() {
     <Screen
       top={
         <>
-          <h1>Exercise Tracker</h1>
+          <h1>Your workout logbook</h1>
           <Picture kind='barbell' weight={units.sample} />
           <p className='text-pencil-dim'>Write down every set, see what you lifted last time, and share workouts with others.</p>
         </>

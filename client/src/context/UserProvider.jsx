@@ -2,6 +2,7 @@ import { useState } from 'react'
 import axios from 'axios'
 import { useQueryClient } from '@tanstack/react-query'
 import { errorText } from '../api'
+import { forgetOfflineData } from '../offline'
 import { UserContext } from './UserContext'
 
 export default function UserProvider({ children }) {
@@ -30,6 +31,7 @@ export default function UserProvider({ children }) {
     localStorage.removeItem('user')
     // the next user must not see this user's data
     queryClient.clear()
+    forgetOfflineData()
     setLogin({ user: {}, token: '' })
   }
 

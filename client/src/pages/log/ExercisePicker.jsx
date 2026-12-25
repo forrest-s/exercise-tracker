@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import Screen from '../../components/Screen'
 import { QueryStatus } from '../../components/QueryStatus'
 import { draftExercise } from '../../draft'
@@ -20,7 +21,7 @@ function Choice({ name, detail, onPick }) {
 }
 
 // pick an exercise done before, or a new one from the wger catalog
-export default function ExercisePicker({ history, historyQuery, onPick, onBack }) {
+export default function ExercisePicker({ history, historyQuery, onPick, onBack, backLabel = 'Back to your workout', hasTemplates }) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const catalog = useCatalog(category)
@@ -34,8 +35,11 @@ export default function ExercisePicker({ history, historyQuery, onPick, onBack }
     <Screen
       top={
         <>
-          {onBack && <button className='button-plain text-action self-start' onClick={onBack}>Back to your workout</button>}
-          <h1>Pick an exercise</h1>
+          {onBack && <button className='button-plain text-action self-start' onClick={onBack}>{backLabel}</button>}
+          <div className='flex flex-wrap justify-between items-center gap-x-4'>
+            <h1>Pick an exercise</h1>
+            {hasTemplates && <Link to='/templates' className='button-plain text-action'>Use a template</Link>}
+          </div>
           <label>
             <span className='sr-only'>Search exercises</span>
             <input className='field border-transparent' type='search' placeholder='Search by name' value={search} onChange={event => setSearch(event.target.value)} />
@@ -72,7 +76,7 @@ export default function ExercisePicker({ history, historyQuery, onPick, onBack }
         </ul>
       )}
 
-      {category && catalog.isPending && <p role='status'>Loading exercises…</p>}
+      {category && catalog.isPending && <QueryStatus query={catalog} />}
       {category && catalog.error && (
         <div role='alert' className='flex flex-col items-start gap-2'>
           <p>The exercise list didn’t load.</p>

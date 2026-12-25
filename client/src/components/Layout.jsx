@@ -1,5 +1,6 @@
-import { NavLink, Outlet } from 'react-router'
-import { ArrowTrendingUpIcon, CalendarDaysIcon, ChatBubbleLeftIcon, HomeIcon, PlusIcon } from '@heroicons/react/24/outline'
+import { Link, NavLink, Outlet } from 'react-router'
+import { ArrowTrendingUpIcon, CalendarDaysIcon, ChatBubbleLeftIcon, Cog6ToothIcon, HomeIcon, PlusIcon } from '@heroicons/react/24/outline'
+import ThemeButton from './ThemeButton'
 import { useUser } from '../context/UserContext'
 
 const links = [
@@ -10,12 +11,33 @@ const links = [
   ['Community', '/community', ChatBubbleLeftIcon]
 ]
 
+function SettingsLink() {
+  return (
+    <NavLink
+      to='/settings'
+      className={({ isActive }) => `size-11 shrink-0 flex items-center justify-center ${isActive ? 'text-action' : 'text-pencil-dim'}`}
+      aria-label='Settings'
+      title='Settings'
+    >
+      <Cog6ToothIcon className='size-6' aria-hidden='true' />
+    </NavLink>
+  )
+}
+
 // a bar along the bottom on phones, along the top on wider screens
 export default function Layout() {
   const { token, logout } = useUser()
 
   return (
-    <div className={`min-h-dvh flex flex-col ${token ? 'pb-19 md:pb-0' : ''}`}>
+    <div className={`min-h-dvh flex flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${token ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0' : ''}`}>
+      {/* wide screens have all of this in the bar below, once logged in */}
+      <header className={`bg-bar pt-[env(safe-area-inset-top)] ${token ? 'md:hidden' : ''}`}>
+        <div className='w-full max-w-3xl mx-auto pl-5 pr-2 md:pr-5 flex items-center min-h-12'>
+          <Link to='/' className='mr-auto font-display font-semibold text-xl'>Exercise Tracker</Link>
+          <ThemeButton />
+          {token && <SettingsLink />}
+        </div>
+      </header>
       {token && (
         <nav className='fixed bottom-0 inset-x-0 z-10 bg-bar md:static' aria-label='Main'>
           <div className='flex md:max-w-3xl md:mx-auto md:px-5 md:gap-6 pb-[env(safe-area-inset-bottom)]'>
@@ -31,7 +53,10 @@ export default function Layout() {
                 {label}
               </NavLink>
             ))}
-            <NavLink to='/settings' className={({ isActive }) => `hidden md:flex ml-auto button-plain ${isActive ? 'text-action' : 'text-pencil-dim'}`}>Settings</NavLink>
+            <div className='hidden md:flex items-center ml-auto'>
+              <ThemeButton />
+              <SettingsLink />
+            </div>
             <button className='hidden md:flex button-plain text-pencil-dim' onClick={logout}>Log out</button>
           </div>
         </nav>

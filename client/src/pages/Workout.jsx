@@ -8,7 +8,7 @@ import { ErrorMessage, QueryStatus } from '../components/QueryStatus'
 import { progressLink } from './progressLink'
 import { useUser } from '../context/UserContext'
 import { longDay } from '../dates'
-import { editPlace, readDraft } from '../draft'
+import { draftExercise, editPlace, readDraft } from '../draft'
 import { describeSet, topSet } from '../lifts'
 import { useDeleteWorkout, useSetShared, useWorkout } from '../queries'
 
@@ -25,6 +25,12 @@ export default function Workout() {
   const { title, date, duration, warmUp, exercises, username, shared: { isShared } } = query.data
   const isMine = query.data.user === user._id
   const top = topSet(query.data)
+  const template = {
+    name: title,
+    exercises: exercises.map(draftExercise).map(({ name, id, category, equipment }) => ({ name, id, category, equipment }))
+  }
+  const templateLink = exercises.length > 0 &&
+    <Link to='/templates/new' state={{ template }} className='button-plain text-action'>Save as template</Link>
 
   return (
     <Screen
@@ -59,10 +65,12 @@ export default function Workout() {
           <SetList sets={each.sets} />
         </section>
       ))}
+      {!isMine && templateLink}
       {isMine && (
         <div className='flex flex-wrap items-center gap-x-6 gap-y-3 mt-2'>
           {exercises.length > 0 && <RepeatButton workout={query.data} userId={user._id} label='Repeat workout' className='button button-action' />}
           <Link to='edit' className='button-plain text-action'>{readDraft(editPlace(workoutId)) ? 'Continue editing' : 'Edit'}</Link>
+          {templateLink}
           <button className='button-plain text-action' disabled={setShared.isPending} onClick={() => setShared.mutate({ id: workoutId, isShared: !isShared })}>
             {isShared ? 'Make private' : 'Share with everyone'}
           </button>

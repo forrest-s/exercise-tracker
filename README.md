@@ -13,6 +13,12 @@ You need Node 24 and a MongoDB database.
 `npm test` runs the API tests. They use a temporary MongoDB, downloaded on the first run.
 `npm test --prefix client` tests the lifting math, such as plates per side and personal records.
 
+## Installing and offline use
+
+`client/service-worker.js` lets the built app open without a connection and show the data it loaded last.
+Saving needs a connection. It isn't used by the development server on port 3000. Browsers only allow it on
+https and on localhost.
+
 ## Deploy on Render
 
 | Setting | Value |
