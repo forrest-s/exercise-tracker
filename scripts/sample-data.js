@@ -1,7 +1,6 @@
 // Adds made-up users with workouts, questions and answers, or removes them again:
 //   npm run sample-data            adds them to the database in MONGODB_URI
 //   npm run sample-data -- remove  removes them and everything they posted
-const { existsSync } = require('fs')
 const { randomBytes } = require('crypto')
 const mongoose = require('mongoose')
 const Comment = require('../models/questionComment')
@@ -11,6 +10,7 @@ const Shared = require('../models/sharedWorkout')
 const Template = require('../models/template')
 const User = require('../models/user')
 const Workout = require('../models/workout')
+const { runOnDatabase } = require('./run')
 const { people, questions } = require('./sample-content')
 
 const DAY = 24 * 60 * 60 * 1000
@@ -177,35 +177,22 @@ async function removeSampleData() {
   return { users: deletedCount, workouts: workoutIds.length, questions: questionIds.length }
 }
 
-async function main() {
-  const action = process.argv[2] ?? 'add'
-  if (!['add', 'remove'].includes(action)) throw new Error('Use: npm run sample-data, or npm run sample-data -- remove')
-  if (existsSync('.env')) process.loadEnvFile()
-  if (!process.env.MONGODB_URI) throw new Error('Set MONGODB_URI to the database to use')
-
-  await mongoose.connect(process.env.MONGODB_URI)
-  const { host, name } = mongoose.connection
-  console.log(`Database: ${name} on ${host}`)
-  if (action === 'remove') {
-    const removed = await removeSampleData()
-    console.log(`Removed ${removed.users} users, ${removed.workouts} workouts and ${removed.questions} questions`)
-    return
-  }
-  // random, because anyone can read this file
-  const password = randomBytes(9).toString('base64url')
-  const added = await addSampleData({ password })
-  console.log(`Added ${added.workouts} workouts (${added.shared} shared), ${added.questions} questions and ${added.answers} answers`)
-  console.log(`Users: ${added.users.join(', ')}`)
-  console.log(`Password for all of them, shown only this once: ${password}`)
-}
-
 if (require.main === module) {
-  main()
-    .catch(err => {
-      console.error(err.message)
-      process.exitCode = 1
-    })
-    .finally(() => mongoose.disconnect())
+  runOnDatabase(async () => {
+    const action = process.argv[2] ?? 'add'
+    if (action === 'remove') {
+      const removed = await removeSampleData()
+      console.log(`Removed ${removed.users} users, ${removed.workouts} workouts and ${removed.questions} questions`)
+      return
+    }
+    if (action !== 'add') throw new Error('Use: npm run sample-data, or npm run sample-data -- remove')
+    // random, because anyone can read this file
+    const password = randomBytes(9).toString('base64url')
+    const added = await addSampleData({ password })
+    console.log(`Added ${added.workouts} workouts (${added.shared} shared), ${added.questions} questions and ${added.answers} answers`)
+    console.log(`Users: ${added.users.join(', ')}`)
+    console.log(`Password for all of them, shown only this once: ${password}`)
+  })
 }
 
 module.exports = { addSampleData, removeSampleData }

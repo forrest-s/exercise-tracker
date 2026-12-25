@@ -11,6 +11,7 @@ const User = require('../models/user')
 const Workout = require('../models/workout')
 const Shared = require('../models/sharedWorkout')
 const Comment = require('../models/questionComment')
+const CatalogExercise = require('../models/catalogExercise')
 
 const PASSWORD = 'correct horse'
 let mongo, server, base, ann, bob
@@ -310,4 +311,19 @@ test('templates belong to one user', async () => {
   assert.equal((await call('PUT', '/api/template/nope', { ...ann, body })).status, 400)
   assert.equal((await call('DELETE', path, ann)).status, 200)
   assert.deepEqual((await call('GET', '/api/template', ann)).body, [])
+})
+
+test('the exercise list needs a login and is sorted by name', async () => {
+  const category = { title: 'back', id: 12 }
+  await CatalogExercise.create([
+    { id: 'b', name: 'Row', category, equipment: 'barbell' },
+    { id: 'a', name: 'deadlift', category, equipment: 'barbell' }
+  ])
+  assert.equal((await call('GET', '/api/catalog')).status, 401)
+  const { status, body } = await call('GET', '/api/catalog', ann)
+  assert.equal(status, 200)
+  assert.deepEqual(body, [
+    { id: 'a', name: 'deadlift', category, equipment: 'barbell' },
+    { id: 'b', name: 'Row', category, equipment: 'barbell' }
+  ])
 })

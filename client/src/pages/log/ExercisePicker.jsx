@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Screen from '../../components/Screen'
 import { QueryStatus } from '../../components/QueryStatus'
+import { searchByName } from '../../catalog'
 import { draftExercise } from '../../draft'
-import { kindOf, kinds, shortSet } from '../../lifts'
-import { categoryIds, useCatalog } from '../../queries'
+import { isSameExercise, kindOf, kinds, shortSet } from '../../lifts'
+import { useCatalog } from '../../queries'
 
 const MOST = 60
+const categories = ['abs', 'arms', 'back', 'calves', 'chest', 'legs', 'shoulders', 'cardio']
 const kindNames = Object.fromEntries(kinds)
 
 function Choice({ name, detail, onPick }) {
@@ -20,16 +22,21 @@ function Choice({ name, detail, onPick }) {
   )
 }
 
-// pick an exercise done before, or a new one from the wger catalog
+// pick an exercise done before, or a new one from the catalog
 export default function ExercisePicker({ history, historyQuery, onPick, onBack, backLabel = 'Back to your workout', hasTemplates }) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
-  const catalog = useCatalog(category)
+  const catalog = useCatalog()
 
-  const words = search.toLowerCase().split(/\s+/)
-  const matches = ({ name }) => words.every(word => name.toLowerCase().includes(word))
-  const done = [...history.values()].filter(matches)
-  const found = (catalog.data ?? []).filter(matches)
+  const isSearching = search.trim() !== ''
+  // a search without a category covers everything, so then no button is selected
+  const selected = !category && isSearching ? null : category
+  const done = category ? [] : searchByName([...history.values()], search)
+  // everything is only listed for a category or a search, without repeating the ones done before
+  const showsCatalog = Boolean(category) || isSearching
+  const choices = (catalog.data ?? []).filter(each =>
+    category ? each.category.title === category : !done.some(other => isSameExercise(each, other)))
+  const found = showsCatalog ? searchByName(choices, search) : []
 
   return (
     <Screen
@@ -45,11 +52,11 @@ export default function ExercisePicker({ history, historyQuery, onPick, onBack, 
             <input className='field border-transparent' type='search' placeholder='Search by name' value={search} onChange={event => setSearch(event.target.value)} />
           </label>
           <div role='group' aria-label='Kind of exercise' className='flex flex-wrap gap-2'>
-            {['', ...Object.keys(categoryIds)].map(each => (
+            {['', ...categories].map(each => (
               <button
                 key={each}
-                className={`min-h-11 px-4 rounded-lg first-letter:uppercase ${each === category ? 'bg-pencil text-desk font-semibold' : 'bg-tab'}`}
-                aria-pressed={each === category}
+                className={`min-h-11 px-4 rounded-lg first-letter:uppercase ${each === selected ? 'bg-pencil text-desk font-semibold' : 'bg-tab'}`}
+                aria-pressed={each === selected}
                 onClick={() => setCategory(each)}
               >
                 {each || 'Done before'}
@@ -60,11 +67,11 @@ export default function ExercisePicker({ history, historyQuery, onPick, onBack, 
       }
     >
       {!category && !historyQuery.data && <QueryStatus query={historyQuery} />}
-      {!category && historyQuery.data && !done.length && (
-        <p>{history.size ? 'Nothing you have done matches that. Choose a muscle group or cardio to search all exercises.' : 'Choose a muscle group or cardio to find your first exercise.'}</p>
+      {!showsCatalog && historyQuery.data && !done.length && (
+        <p>Search by name, or choose a muscle group or cardio, to find your first exercise.</p>
       )}
-      {!category && done.length > 0 && (
-        <ul>
+      {done.length > 0 && (
+        <ul aria-label='Done before'>
           {done.map(each => (
             <Choice
               key={each._id}
@@ -76,23 +83,25 @@ export default function ExercisePicker({ history, historyQuery, onPick, onBack, 
         </ul>
       )}
 
-      {category && catalog.isPending && <QueryStatus query={catalog} />}
-      {category && catalog.error && (
+      {showsCatalog && catalog.isPending && <QueryStatus query={catalog} />}
+      {showsCatalog && catalog.error && !catalog.data && (
         <div role='alert' className='flex flex-col items-start gap-2'>
           <p>The exercise list didn’t load.</p>
           <button className='button button-action' onClick={() => catalog.refetch()}>Try again</button>
         </div>
       )}
-      {category && catalog.data && !found.length && <p>No {category} exercises match that.</p>}
-      {category && found.length > 0 && (
+      {showsCatalog && catalog.data?.length === 0 && <p>The exercise list is empty.</p>}
+      {showsCatalog && catalog.data?.length > 0 && !found.length && !done.length && <p>No {category} exercises match that.</p>}
+      {found.length > 0 && (
         <>
-          <ul>
+          {done.length > 0 && <h2 className='mt-4 pb-2 border-b-2 border-pencil'>Not done before</h2>}
+          <ul aria-label='All exercises'>
             {found.slice(0, MOST).map(each => (
               <Choice
-                key={each.id}
+                key={each.id ?? each.name}
                 name={each.name}
-                detail={kindNames[each.equipment]}
-                onPick={() => onPick({ ...each, category: { title: category, id: categoryIds[category] } })}
+                detail={category || each.equipment === 'cardio' ? kindNames[each.equipment] : `${kindNames[each.equipment]}, ${each.category.title}`}
+                onPick={() => onPick(each)}
               />
             ))}
           </ul>

@@ -19,6 +19,7 @@ app.use('/api', expressjwt({ secret: process.env.SECRET, algorithms: ['HS256'], 
 app.use('/api/exercise', require('./routes/exerciseRouter'))
 app.use('/api/workout', require('./routes/workoutRouter'))
 app.use('/api/template', require('./routes/templateRouter'))
+app.use('/api/catalog', require('./routes/catalogRouter'))
 app.use('/api/forum', require('./routes/forumRouter'))
 app.use('/api/comment', require('./routes/commentRouter'))
 app.use('/api', (req, res) => res.status(404).send({ errMsg: 'Not found' }))

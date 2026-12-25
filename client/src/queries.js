@@ -1,8 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import axios from 'axios'
 import userAxios from './api'
 import { toDay } from './dates'
-import { kindOf } from './lifts'
 import { loadExercise, storeExercise } from './units'
 
 const get = url => userAxios.get(url).then(res => res.data)
@@ -47,44 +45,9 @@ export const useComments = () =>
 export const useQuestionComments = id =>
   useQuery({ queryKey: ['comments', id], queryFn: () => get(`/api/comment/${id}`) })
 
-// exercise categories and their ids in the wger api
-export const categoryIds = { abs: 10, arms: 8, back: 12, calves: 14, chest: 11, legs: 9, shoulders: 13, cardio: 15 }
-const ENGLISH = 2
-// the wger ids of the equipment the app has a picture for
-const kindsByEquipment = [[10, 'kettlebell'], [3, 'dumbbell'], [1, 'barbell'], [12, 'machine']]
-
-function catalogKind(name, equipment) {
-  const found = kindsByEquipment.find(([id]) => equipment.some(each => each.id === id))
-  // a quarter of the exercises don't say what they use, so those are matched by name
-  return found?.[1] ?? kindOf({ name, equipment: equipment.length ? 'bodyweight' : undefined, sets: [] })
-}
-
-async function getCatalog(category) {
-  const exercises = []
-  let url = `https://wger.de/api/v2/exerciseinfo/?category=${categoryIds[category]}&limit=300`
-  while (url) {
-    const { data } = await axios.get(url)
-    data.results.forEach(each => {
-      const english = each.translations.find(translation => translation.language === ENGLISH)
-      if (english) {
-        const equipment = category === 'cardio' ? 'cardio' : catalogKind(english.name, each.equipment)
-        exercises.push({ id: each.uuid, name: english.name, equipment })
-      }
-    })
-    url = data.next
-  }
-  return exercises.sort((a, b) => a.name.localeCompare(b.name))
-}
-
-// the exercises to pick from in a category, loaded once
-export const useCatalog = category =>
-  useQuery({
-    queryKey: ['catalog', category],
-    queryFn: () => getCatalog(category),
-    enabled: Boolean(category),
-    staleTime: Infinity,
-    gcTime: Infinity
-  })
+// every exercise there is to pick from, loaded once
+export const useCatalog = () =>
+  useQuery({ queryKey: ['catalog'], queryFn: () => get('/api/catalog'), staleTime: Infinity, gcTime: Infinity })
 
 // a change to the data, which then reloads every query whose key starts with one of the names
 function useChange(mutationFn, names) {

@@ -46,6 +46,11 @@ export default function Settings() {
         <p className='text-pencil-dim wrap-anywhere'>Logged in as {user.username}</p>
         <button className='button-plain text-correction self-start' onClick={logout}>Log out</button>
       </section>
+      <p className='mt-2 text-sm text-pencil-dim'>
+        The exercise list is made from the English exercises of <a className='underline' href='https://wger.de'>wger</a> and
+        its contributors, used under <a className='underline' href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>
+        {' '}and <a className='underline' href='https://creativecommons.org/licenses/by-sa/3.0/'>CC BY-SA 3.0</a>.
+      </p>
     </Screen>
   )
 }
